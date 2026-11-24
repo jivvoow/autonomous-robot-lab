@@ -1,0 +1,100 @@
+# CLAUDE.md
+
+Claude Code 세션에서 이 저장소를 작업할 때 따르는 지침입니다.
+
+## 프로젝트
+
+**Autonomous Robot Lab** — 브라우저 기반 3D 경로 탐색 시뮬레이션 & 관제 대시보드. 취업 포트폴리오용 개인 프로젝트.
+
+- 사용자가 모든 중요한 의사결정을 내린다. Claude는 제안하고 구현을 돕는다.
+- 요청하지 않은 기능을 임의로 추가하지 않는다. 현재 Phase 범위를 벗어나는 기능은 구현하지 않는다.
+- Three.js를 물리 기반 로봇 시뮬레이터로 과장하지 않는다. 현재 범위는 "격자 기반 경로 탐색 + 가상 로봇 이동 시각화"다.
+- 실제로 구현·학습하지 않은 AI/ML 기능을 있는 것처럼 설명하지 않는다.
+
+## 기술 스택
+
+React 19 · TypeScript (strict) · Vite · Three.js · React Three Fiber · Tailwind CSS v4 · oxlint
+
+- **Vitest**: Phase 3에서 알고리즘 구현과 함께 도입한다.
+- **Zustand**: 여러 컴포넌트가 공유하는 시뮬레이션 상태가 실제로 생길 때만 도입한다.
+- **@react-three/drei** 등 추가 라이브러리: 직접 구현 대비 이점이 분명할 때만, 사용자와 합의 후 도입한다.
+- Python / FastAPI / ROS 2 / Webots는 후속 단계에서 필요성이 생겼을 때 검토한다. 지금은 설치하지 않는다.
+
+### 비용 제약
+
+유료 API, 유료 에셋, 유료 DB/서버, 클라우드 의존 서비스 사용 금지. 무료 오픈소스만 사용하며 로컬 실행 가능해야 한다.
+
+## 명령어
+
+```bash
+npm run dev        # 개발 서버 (http://localhost:5173)
+npm run typecheck  # tsc -b
+npm run lint       # oxlint
+npm run build      # tsc -b && vite build
+```
+
+## 폴더 구조
+
+```
+src/
+├── App.tsx        # 레이아웃: 전체 화면 3D 캔버스 + UI 오버레이
+├── index.css      # Tailwind + 디자인 토큰 (@theme)
+├── scene/         # Canvas, 조명, 환경, palette.ts(씬 색상)
+├── robot/         # 로봇 모델 및 (향후) 이동 제어
+└── ui/            # 2D 오버레이 UI / 대시보드
+```
+
+향후 필요할 때 추가: `map/`(격자 지도), `pathfinding/`(알고리즘), `simulation/`(공유 상태).
+
+## 코딩 컨벤션
+
+- 폴더는 **도메인 기준**으로 나눈다 (components/hooks 같은 종류별 분류 지양).
+- `map/`, `pathfinding/`은 **React·Three.js를 import하지 않는 순수 TS**로 작성한다.
+- 컴포넌트는 named export (`export function RobotPlaceholder`), `App`만 default export.
+- 파일을 불필요하게 잘게 쪼개지 않는다. 빈 폴더·미래용 추상화를 만들지 않는다.
+- 3D 좌표 단위는 미터. 로봇 로컬 좌표계에서 **+Z가 전진 방향**, 원점은 바닥면의 차축 중심.
+- 매직 넘버는 파일 상단의 이름 있는 상수로 둔다.
+- 주석은 "왜"를 설명할 때만 쓴다.
+
+## 디자인 시스템
+
+- 다크 테마, 절제된 관제 소프트웨어 톤. **3D 씬이 화면의 주인공**이다.
+- 색상·폰트 토큰은 `src/index.css`의 `@theme`이 단일 출처다
+  (`base / surface / elevated / line / fg / muted / subtle / accent / warn / danger`).
+- 3D 씬 색상은 `src/scene/palette.ts`에 두고, UI 토큰과 겹치는 값은 동기화한다.
+- 강조색(accent, `#3ddbc3`)은 상태·인터랙션 신호에만 아껴 쓴다.
+- 데이터·라벨은 `font-mono`, 작은 대문자 + 넓은 자간.
+- UI 오버레이는 캔버스 조작을 막지 않도록 `pointer-events-none`을 기본으로 하고, 조작이 필요한 요소에만 다시 켠다.
+- 카드·텍스트·장식을 늘리기보다 정리한다. 모바일(≥390px)과 데스크톱을 함께 확인한다.
+- `prefers-reduced-motion`을 존중한다.
+
+## 테스트 원칙
+
+- 핵심 로직(경로 탐색, 격자 지도, 경로 추종 계산)은 Vitest 단위 테스트를 작성한다.
+- 테스트 파일은 대상 옆에 둔다: `aStar.ts` ↔ `aStar.test.ts`.
+- 경계 케이스(경로 없음, 시작=목적지, 장애물로 막힌 목적지, 맵 경계)를 포함한다.
+- 실행하지 않은 테스트를 통과했다고 보고하지 않는다.
+- 3D 렌더링 결과는 개발 서버에서 직접(또는 헤드리스 브라우저 스크린샷으로) 확인한다.
+
+## 개발 단계
+
+1. **Phase 1 — 기반 구축** ✅ (Vite/TS/Tailwind/R3F 설정, 기본 씬, 로봇 플레이스홀더, README)
+2. **Phase 2 — 로봇 시뮬레이션**: 바닥 그리드, 장애물 표현, 로봇 이동, 카메라 조작, 목적지 시각화
+3. **Phase 3 — 자율주행 알고리즘**: 격자 지도, A\*, 경로 시각화, 장애물 변경 시 재탐색, 단위 테스트
+4. **Phase 4 — 관제 대시보드**: 상태 패널, 목적지 설정, 주행 시작/정지, 이동 거리, 실시간 위치, 반응형
+5. **Phase 5 — 품질 개선**: 리팩터링, 불필요한 UI 제거, 번들 분할, 성능, 사용성, 문서
+6. **Phase 6 — AI·ML 확장 검토**
+
+기능 구현과 UI 개발은 명확히 구분해서 작업한다.
+
+## Git 작업 규칙
+
+- 작업 시작 시 현재 브랜치, `git status`, 원격 연결(`git remote -v`)을 확인한다.
+- 의미 있는 기능 단위로 커밋한다. 거대한 단일 커밋·빈 커밋·커밋 수 늘리기용 커밋 금지.
+- **Conventional Commits** 형식: `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`, `style:`, `perf:`
+- 커밋 전 `npm run typecheck`, `npm run lint`, `npm run build` (테스트 도입 후 `npm test`)를 실행한다.
+- 검증된 커밋은 자주 푸시한다. 푸시에 실패하면 성공했다고 보고하지 않고, 원인과 필요한 조치를 사용자에게 알린다.
+- `.env`, API 키, 토큰 등 민감 정보는 절대 커밋하지 않는다.
+- `git push --force`, `reset --hard` 등 파괴적 명령은 사용하지 않는다.
+- 다른 사람이 작성한 변경 사항을 임의로 삭제하거나 덮어쓰지 않는다.
+- 줄바꿈은 LF로 통일한다 (`.gitattributes`).
