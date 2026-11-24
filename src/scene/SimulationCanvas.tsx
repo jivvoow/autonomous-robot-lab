@@ -18,6 +18,8 @@ const SHADOW_MAP_SIZE = 2048
 const KEY_LIGHT_POSITION: [number, number, number] = [-4, 10, 5]
 
 interface SimulationCanvasProps {
+  /** False while another view is shown: rendering and the simulation clock stop (frameloop 'never'). */
+  active: boolean
   obstacles: readonly GridCell[]
   goal: GridCell | null
   goalReachable: boolean
@@ -34,6 +36,7 @@ interface SimulationCanvasProps {
  * and renders the grid map state (obstacles, goal) it is given.
  */
 export function SimulationCanvas({
+  active,
   obstacles,
   goal,
   goalReachable,
@@ -44,6 +47,7 @@ export function SimulationCanvas({
 }: SimulationCanvasProps) {
   return (
     <Canvas
+      frameloop={active ? 'always' : 'never'}
       shadows="percentage"
       dpr={[1, 2]}
       camera={{ fov: CAMERA_FOV, near: CAMERA_NEAR }}
