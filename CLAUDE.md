@@ -87,6 +87,38 @@ src/
 
 기능 구현과 UI 개발은 명확히 구분해서 작업한다.
 
+## 멀티에이전트 오케스트레이션
+
+메인 세션이 **Orchestrator**를 맡고, 독립적인 작업이 있을 때만 전문 서브에이전트에게 위임한다.
+목표는 에이전트 수를 늘리는 것이 아니라 중복을 줄이고 속도와 품질을 함께 높이는 것이다.
+
+- **실행 방식:** Agent Teams는 실험 기능(`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`)이며 현재 환경에서는 꺼져 있다. 따라서 **Subagents**(Agent 도구 + `.claude/agents/`)를 사용한다. 작업 보고에는 어떤 방식을 썼는지, 어떤 에이전트를 실제로 실행했는지를 적는다. 실행하지 않은 에이전트를 실행했다고 보고하지 않는다.
+
+### 역할과 파일 소유권
+
+| 에이전트 | 정의 파일 | 수정 가능 범위 |
+| --- | --- | --- |
+| Orchestrator (메인) | — | `package.json`, lockfile, 설정 파일, `src/index.css`, `App.tsx`, `main.tsx`, 공통 타입, `src/simulation/`, 문서, Git |
+| 3D Simulation | `.claude/agents/3d-simulation.md` | `src/scene/`, `src/robot/` |
+| Navigation | `.claude/agents/navigation.md` | `src/map/`, `src/pathfinding/` (+ 테스트) |
+| Dashboard | `.claude/agents/dashboard.md` | `src/ui/` |
+
+### 진행 순서
+
+1. Orchestrator가 작업을 나누고 의존 관계를 분석한다.
+2. **공통 타입과 인터페이스를 먼저 확정해 커밋한 뒤** 개별 구현을 위임한다.
+3. 서로 독립적인 작업만 병렬로 실행하고, 의존 관계가 있는 작업은 순차 실행한다.
+4. 병렬 작업에서 파일 충돌이 생길 수 있으면 `isolation: "worktree"`로 실행한다.
+5. 위임할 때 범위, 소유 파일, 완료 조건(typecheck/lint/test 통과)을 명시한다.
+6. Orchestrator가 결과를 리뷰·통합하고, 전체 typecheck·lint·test·build를 실행한 뒤 커밋·푸시한다.
+
+### 규칙
+
+- 같은 파일을 두 에이전트가 동시에 수정하지 않는다.
+- 의존성 추가, 설정 변경, 공통 타입 변경은 Orchestrator만 한다. 서브에이전트는 필요하면 요청만 한다.
+- 서브에이전트는 커밋·푸시하지 않는다.
+- 파일 몇 개 수준의 작은 작업은 에이전트를 만들지 않고 Orchestrator가 직접 처리한다.
+
 ## Git 작업 규칙
 
 - 작업 시작 시 현재 브랜치, `git status`, 원격 연결(`git remote -v`)을 확인한다.
