@@ -60,7 +60,8 @@ src/
 ├── App.tsx        # 레이아웃: 전체 화면 3D 캔버스 + UI 오버레이
 ├── index.css      # Tailwind + 디자인 토큰 (@theme)
 ├── map/           # 순수 TS: coordinates.ts(격자↔월드 좌표, GRID 20×20·0.5m), gridMap.ts(불변 장애물 지도)
-├── pathfinding/   # 순수 TS: aStar.ts(8방향, 모서리 가로지르기 금지, octile), minHeap.ts
+├── pathfinding/   # 순수 TS: search.ts(공통 코어 A*/Dijkstra/WA*, 노드 수 계측), aStar.ts(findPath 래퍼), types.ts(인터페이스, Orchestrator 소유)
+├── benchmark/     # 순수 TS(Node·브라우저 공용): schema.ts(Orchestrator 소유), prng, mapGenerator, runner, stats, export, validate
 ├── telemetry/     # 순수 TS: schema.ts(데이터 스키마, Orchestrator 소유), recorder.ts, driveSim.ts(헤드리스 주행), export.ts, validate.ts, mapSnapshot.ts
 ├── simulation/    # motion.ts(운동학 스텝·followPath·ROBOT_LIMITS), route.ts(재탐색 규칙), useSimulation.ts(공유 상태 훅 + 수동 주행 기록), types.ts
 ├── scene/         # Canvas, 카메라(CameraRig), 그리드·피킹(FloorGrid), 장애물, 경로선(PathLine), 목적지 마커, palette.ts
@@ -117,7 +118,7 @@ docs/
 3. **Phase 3 — 자율주행 알고리즘** ✅: A\*(8방향, 모서리 가로지르기 금지), 경로 시각화, 경로 추종, 재탐색, 경로 없음 처리, 단위 테스트
 4. **Phase 4 — 관제 대시보드** ✅: 상태·위치·목적지·주행 거리·시간·남은 거리·**재탐색 횟수**, 이벤트 로그, 일시정지/재개/취소, 반응형, Humanize UI
 5. **Phase 5 — 주행 데이터 수집** ✅: 데이터 스키마, 주행 이벤트·위치 기록(샘플링 주기 문서화), 수동/자동 주행 구분, 결정론적 헤드리스 주행, CSV/JSON 내보내기, 데이터 유효성 테스트
-6. **Phase 6 — 자동 실험 플랫폼**: 시드 고정 지도 생성기(20×20·50×50·100×100, 장애물 밀도 5~40%), Dijkstra·Weighted A\*, 공통 탐색 인터페이스, `nodes_expanded`/`nodes_generated` 계측, `npm run bench`(Node, tsx), 워밍업·반복 측정, 데이터셋 생성
+6. **Phase 6 — 자동 실험 플랫폼** ✅: 시드 고정 지도 생성기(20×20·50×50·100×100, 장애물 밀도 5~40%), Dijkstra·Weighted A\*, 공통 탐색 인터페이스, `nodes_expanded`/`nodes_generated` 계측, `npm run bench`(Node, tsx), 워밍업·반복 측정, 데이터셋 생성
 7. **Phase 7 — 데이터 분석**: Python(Pandas) EDA, 알고리즘·밀도·지도 크기별 비교, 분포·분위수·신뢰구간, 차트, 실제 결과 기반 보고서
 8. **Phase 8 — 인터랙티브 분석 대시보드**: Simulation / Experiments / Analytics 화면 분리, 실험 설정·실행(Web Worker), SVG 차트, 필터, CSV 다운로드
 9. **Phase 9 — 시각 완성도·성능**: UI 정리, 3D 렌더링 성능, 번들 분할, 애니메이션 품질, 테스트 강화, 포트폴리오 공개 준비
@@ -127,12 +128,12 @@ docs/
 
 ## 현재 상태 · 다음 작업
 
-- **현재:** Phase 5 완료, Phase 6 시작 전 (사용자 확인 대기).
-  - 재탐색 횟수 = 현재 목적지 이후 `replanned` 이벤트 수(경로를 못 찾은 재탐색 포함). 패널·로그·데이터셋이 같은 코드 경로에서 함께 갱신된다.
-  - 수동 주행: 목적지 지정 = 런 시작, 도착/취소/새 목적지 = 종료. 내보내기 시 진행 중 런은 `in_progress`. 패널에서 JSON/CSV 다운로드.
-  - 자동 주행: `simulateDrive`(고정 1/60 s, 결정론적). 정적 지도, 재탐색 없음. `no_path`·`timeout`·`error` 구분.
-  - 컨트롤러는 `onFrame`을 도착 콜백보다 먼저 호출해야 한다(마지막 샘플 시간 계산이 어긋남 — 검증기로 발견한 버그).
-- **다음:** Phase 6 — 공통 탐색 인터페이스(계측 포함) 확정 → Navigation(Dijkstra·Weighted A\*·`nodes_expanded`/`nodes_generated`) ∥ Data Engineering(시드 지도 생성기·`src/benchmark/` 실행기·`npm run bench` with tsx·Web Worker 진입점) → 벤치마크 스키마를 DATA_SCHEMA.md에 추가.
+- **현재:** Phase 6 완료, Phase 7 시작 전 (사용자 확인 대기).
+  - `npm run bench -- --preset full` → `data/benchmarks/bench-full-s20261124/` (데이터셋 v1, 커밋 b6b1a18·clean tree에서 생성, 약 2분). 같은 시드 재실행 시 maps/drives/시간 외 planning 열이 동일함을 확인.
+  - 벤치마크 결과는 기록만 했고 **아직 분석하지 않았다.** 결론은 Phase 7에서 실제 데이터로만 쓴다.
+  - Web Worker 진입점은 실험 UI와 함께 Phase 8에서 연결한다(runner는 Node·DOM API를 쓰지 않음).
+  - 드라이브 행은 맵과 출력 순서로 연결된다(`DriveRun`에 시드 없음, run_id에 크기·밀도·지도 인덱스 포함).
+- **다음:** Phase 7 — Data Analysis 에이전트 정의 생성 → `analysis/`(Python venv, requirements 고정) → EDA·통계 → 차트 → `docs/BENCHMARK_RESULTS.md`.
 - **알려진 사항:** 프로덕션 번들이 단일 청크 약 1.2MB(gzip 약 320KB) — Phase 9 번들 분할 대상. 장애물 색 대비, 모바일 세로 화면의 평평한 카메라 각도, 로봇 크기, 웨이포인트마다 45° 꺾일 때의 짧은 제자리 회전은 Phase 9 시각 개선 때 재검토. R3F가 `THREE.Clock` deprecation 경고를 콘솔에 출력함(라이브러리 내부, 기능 영향 없음).
 
 ## 멀티에이전트 오케스트레이션

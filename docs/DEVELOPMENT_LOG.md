@@ -47,3 +47,26 @@
 
 - 에이전트 정의 파일을 만든 직후에는 해당 타입이 아직 등록되지 않아, 이번 Data Engineering 작업은 general-purpose 에이전트가 같은 정의 파일을 읽고 그 역할로 수행했다(이후 세션 중 `data-engineering` 타입이 등록됨).
 - 자동 주행은 Phase 5에서 정적 지도만 지원한다(재탐색 없음). 동적 장애물 시나리오는 Phase 6 범위다.
+
+## 2026-11-24 — Phase 6: 자동 실험 플랫폼
+
+**구현**
+
+- 공통 탐색 인터페이스(`src/pathfinding/types.ts`)와 벤치마크 스키마 v1.0.0(`src/benchmark/schema.ts`)을 Orchestrator가 먼저 확정·커밋한 뒤 병렬 위임했다.
+- **Navigation 에이전트:** A\*·Dijkstra·Weighted A\*가 공유하는 best-first 코어(`search.ts`, f = g + w·h). `nodes_expanded`(오래된 큐 항목 제외)와 `nodes_generated`(모든 push) 계측. 기존 `findPath`는 래퍼가 됐고, 쓰이지 않게 된 `minHeap.ts`는 제거했다.
+- **Data Engineering 에이전트:** mulberry32 PRNG와 시드 유도, `uniform-random@1` 지도 생성기, 실행기(Dijkstra 기준 탐색 → 시간 미측정 정확성 탐색 → 워밍업·배치 보정·순서 섞기를 적용한 시간 측정 → 헤드리스 주행), CSV/JSON 내보내기, 불변식 검증기, `npm run bench` CLI(tsx).
+- 에이전트가 제기한 스키마 질문은 Orchestrator가 결정했다: 생성 실패 지도의 장애물 수는 0이 아니라 null, 설정이 거부된 오류 행의 가중치는 null, 계획·시간 행에 `random_seed`를 추가해 지도와 시드로 연결(같은 배치에서 출발점·목적지만 다른 지도는 `map_id`가 같을 수 있음).
+
+**데이터셋 v1** (`data/benchmarks/bench-full-s20261124/`)
+
+- 코드를 먼저 커밋한 뒤(b6b1a18, `git_dirty = false`) `--preset full`로 생성. 실행 시간 1분 56초 (Node v24.20.0, Windows 11, i7-1165G7).
+- 지도 600개(생성 실패 0), 계획 기록 3,000건(오류 0), 시간 원시값 30,000개, 헤드리스 주행 600회(도착 512 = 도달 가능 지도 수와 일치).
+- 실행 직후 CLI 검증(파일 헤더·행 수, 벤치마크 불변식, 샘플 포함 주행 데이터 검사) 모두 통과.
+- 같은 시드로 다시 실행해 비교: `maps.csv`·`drives.csv` 바이트 동일, `planning.csv` 3,000행은 시간 관련 열을 제외하면 동일.
+- 도달 가능 지도 수(조건당 40개 중): 밀도 5~20%는 모든 크기에서 40/40, 30%는 38·37·35(20·50·100칸), 40%는 16·10·16. 이는 데이터 확인용 집계이며 해석은 Phase 7에서 한다.
+
+**결정·제약**
+
+- 브라우저 Web Worker 진입점은 실험 UI와 함께 Phase 8에서 연결한다. 실행기는 Node·DOM API를 쓰지 않아 그대로 Worker에서 실행할 수 있다.
+- 주행 중 장애물이 바뀌는 동적 시나리오는 아직 구현하지 않았다.
+- 계산 시간은 이 PC에서 측정한 값이므로 같은 실험 안의 상대 비교에만 쓴다.
