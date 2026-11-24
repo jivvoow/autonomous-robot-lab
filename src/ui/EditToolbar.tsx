@@ -14,6 +14,7 @@ const MODES: { value: EditMode; label: string; hint: string }[] = [
 const STATUS_LABEL: Record<DriveStatus, string> = {
   idle: 'Idle',
   moving: 'Moving',
+  paused: 'Paused',
   arrived: 'Arrived',
   unreachable: 'No path',
 }
@@ -21,6 +22,7 @@ const STATUS_LABEL: Record<DriveStatus, string> = {
 const STATUS_DOT: Record<DriveStatus, string> = {
   idle: 'bg-subtle',
   moving: 'bg-accent',
+  paused: 'bg-muted',
   arrived: 'bg-fg',
   unreachable: 'bg-warn',
 }

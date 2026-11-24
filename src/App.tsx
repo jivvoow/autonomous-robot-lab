@@ -33,6 +33,8 @@ export default function App() {
           <RobotController
             path={sim.path}
             poseRef={sim.poseRef}
+            tripRef={sim.tripRef}
+            paused={sim.status === 'paused'}
             onProgress={sim.reportProgress}
             onComplete={sim.reportRouteComplete}
           />

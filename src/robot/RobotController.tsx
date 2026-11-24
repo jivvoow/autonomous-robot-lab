@@ -3,6 +3,7 @@ import { useRef, type RefObject } from 'react'
 import type { Group } from 'three'
 import { cellToWorld, GRID, type GridCell } from '../map/coordinates'
 import { stepToward, type MotionLimits, type Pose } from '../simulation/motion'
+import type { TripStats } from '../simulation/types'
 import { RobotPlaceholder } from './RobotPlaceholder'
 
 const LIMITS: MotionLimits = { maxSpeed: 1.2, maxTurnRate: 3.5 }
@@ -14,12 +15,23 @@ interface RobotControllerProps {
   path: readonly GridCell[] | null
   /** Shared, frame-updated pose. Owned by the caller so other systems can read it. */
   poseRef: RefObject<Pose>
+  /** Trip odometry, accumulated here while driving. */
+  tripRef: RefObject<TripStats>
+  /** Holds the robot in place without dropping the route. */
+  paused: boolean
   onProgress: (next: number) => void
   onComplete: () => void
 }
 
 /** Moves the robot model through the path's cell centers, one waypoint at a time. */
-export function RobotController({ path, poseRef, onProgress, onComplete }: RobotControllerProps) {
+export function RobotController({
+  path,
+  poseRef,
+  tripRef,
+  paused,
+  onProgress,
+  onComplete,
+}: RobotControllerProps) {
   const groupRef = useRef<Group>(null)
   const followedPathRef = useRef<readonly GridCell[] | null>(null)
   const nextRef = useRef(0)
@@ -33,10 +45,14 @@ export function RobotController({ path, poseRef, onProgress, onComplete }: Robot
       nextRef.current = 0
     }
 
-    if (path && nextRef.current < path.length) {
+    if (path && nextRef.current < path.length && !paused) {
+      const dt = Math.min(delta, MAX_FRAME_DT)
+      const before = poseRef.current
       const target = cellToWorld(GRID, path[nextRef.current])
-      const step = stepToward(poseRef.current, target, LIMITS, Math.min(delta, MAX_FRAME_DT))
+      const step = stepToward(before, target, LIMITS, dt)
       poseRef.current = step.pose
+      tripRef.current.distance += Math.hypot(step.pose.x - before.x, step.pose.z - before.z)
+      tripRef.current.elapsed += dt
       if (step.arrived) {
         nextRef.current += 1
         onProgress(nextRef.current)
