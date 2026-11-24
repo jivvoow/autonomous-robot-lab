@@ -5,7 +5,11 @@ import { palette } from './palette'
 
 const LINE_Y = 0.012 // above grid lines and the goal marker
 const LINE_WIDTH = 2.5 // px
-const LINE_OPACITY = 0.85
+const LINE_OPACITY = 0.8
+// Dashed so the planned route reads as "intended", distinct from the solid goal marker and
+// the grid lines. Lengths are in meters along the route.
+const DASH_SIZE = 0.14
+const GAP_SIZE = 0.08
 
 interface PathLineProps {
   path: readonly GridCell[] | null
@@ -15,14 +19,19 @@ interface PathLineProps {
 
 /** The planned A* route still ahead of the robot, drawn on the floor through cell centers. */
 export function PathLine({ path, progress }: PathLineProps) {
-  const points = useMemo(() => {
-    if (!path) return []
-    return path
-      .slice(Math.max(progress - 1, 0))
-      .map((cell) => {
-        const { x, z } = cellToWorld(GRID, cell)
-        return [x, LINE_Y, z] as [number, number, number]
-      })
+  const { points, dashOffset } = useMemo(() => {
+    if (!path) return { points: [], dashOffset: 0 }
+    const world = path.map((cell) => cellToWorld(GRID, cell))
+    const start = Math.max(progress - 1, 0)
+    // Offsetting by the hidden length keeps the dashes fixed on the floor as segments drop off.
+    let hiddenLength = 0
+    for (let i = 1; i <= start; i++) {
+      hiddenLength += Math.hypot(world[i].x - world[i - 1].x, world[i].z - world[i - 1].z)
+    }
+    return {
+      points: world.slice(start).map(({ x, z }) => [x, LINE_Y, z] as [number, number, number]),
+      dashOffset: hiddenLength,
+    }
   }, [path, progress])
 
   if (points.length < 2) return null
@@ -32,6 +41,10 @@ export function PathLine({ path, progress }: PathLineProps) {
       points={points}
       color={palette.path}
       lineWidth={LINE_WIDTH}
+      dashed
+      dashSize={DASH_SIZE}
+      gapSize={GAP_SIZE}
+      dashOffset={dashOffset}
       transparent
       opacity={LINE_OPACITY}
       depthWrite={false}

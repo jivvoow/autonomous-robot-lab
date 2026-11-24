@@ -4,6 +4,7 @@ import type { Group } from 'three'
 import { GRID, type GridCell } from '../map/coordinates'
 import { followPath, ROBOT_LIMITS, type Pose } from '../simulation/motion'
 import type { TripStats } from '../simulation/types'
+import { displayPoseAt, smoothDisplayPose, type DisplayPose } from './displaySmoothing'
 import { RobotPlaceholder } from './RobotPlaceholder'
 
 /** Caps a frame's time step so a backgrounded tab doesn't teleport the robot on return. */
@@ -37,6 +38,10 @@ export function RobotController({
   const groupRef = useRef<Group>(null)
   const followedPathRef = useRef<readonly GridCell[] | null>(null)
   const nextRef = useRef(0)
+  // What the 3D model shows: a smoothed copy of poseRef. Presentation only — telemetry and
+  // recorded data read the kinematic pose in poseRef, never this one.
+  const displayRef = useRef<DisplayPose | null>(null)
+  const drivingRef = useRef(false)
 
   useFrame((_, delta) => {
     const group = groupRef.current
@@ -61,9 +66,11 @@ export function RobotController({
       }
     }
 
-    const pose = poseRef.current
-    group.position.set(pose.x, 0, pose.z)
-    group.rotation.y = pose.heading
+    drivingRef.current = path !== null && !paused && nextRef.current < path.length
+    const display = smoothDisplayPose(displayRef.current ?? displayPoseAt(poseRef.current), poseRef.current, dt)
+    displayRef.current = display
+    group.position.set(display.x, 0, display.z)
+    group.rotation.y = display.heading
     // Report the frame before waypoint/arrival callbacks so anything they record
     // (e.g. the end of a run) already includes this frame's time step.
     onFrame?.(dt)
@@ -76,7 +83,7 @@ export function RobotController({
 
   return (
     <group ref={groupRef}>
-      <RobotPlaceholder />
+      <RobotPlaceholder drivingRef={drivingRef} />
     </group>
   )
 }

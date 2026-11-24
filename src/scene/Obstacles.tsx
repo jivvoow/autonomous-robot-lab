@@ -5,7 +5,7 @@ import { cellToWorld, GRID, type GridCell } from '../map/coordinates'
 import { palette } from './palette'
 import { isDragRelease, isHoverPointer, useCanvasCursor } from './pointer'
 
-const OBSTACLE_HEIGHT = 0.4 // m
+export const OBSTACLE_HEIGHT = 0.4 // m
 const OBSTACLE_INSET = 0.03 // m per side, so neighbouring blocks read as separate cells
 const MAX_OBSTACLES = GRID.cols * GRID.rows
 

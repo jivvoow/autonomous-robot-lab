@@ -11,11 +11,15 @@ export const palette = {
   gridLine: '#27313c', // a step above --color-line; that token is too faint on the floor
   gridBorder: '#566170', // --color-subtle
 
-  obstacle: '#3a4552',
+  obstacle: '#7d8590', // neutral grey: reads as solid mass against the floor, not as another dark-blue surface
   path: '#3ddbc3', // --color-accent
 
   robotBody: '#c9d1d9',
   robotDeck: '#1a2028',
-  robotWheel: '#11151a',
-  robotSensor: '#2a323c',
+  robotBumper: '#161b21',
+  robotTyre: '#0d1014',
+  robotHub: '#8b97a6', // --color-muted
+  robotSensor: '#2e3742',
+  robotEmitter: '#e6edf3', // --color-fg
+  robotLightOff: '#566170', // --color-subtle
 } as const

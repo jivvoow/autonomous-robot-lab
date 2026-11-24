@@ -74,7 +74,7 @@ export function SimulationCanvas({
         shadow-bias={-0.0005}
       />
       {/* Cool rim light to separate objects from the dark background */}
-      <directionalLight position={[5, 3, -4]} intensity={0.8} color="#7fb8ff" />
+      <directionalLight position={[5, 3, -4]} intensity={0.6} color="#a6c4e4" />
 
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[FLOOR_SIZE, FLOOR_SIZE]} />
