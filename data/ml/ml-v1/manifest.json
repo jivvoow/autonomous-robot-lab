@@ -116,18 +116,18 @@
   },
   "environment": {
     "app_version": "0.9.0",
-    "git_commit": "6c369fed40e73f0559ba774823f903a8e606147b",
-    "git_dirty": true,
+    "git_commit": "faf30f13bbaf939fb3ddba3d54e23e15d261b54f",
+    "git_dirty": false,
     "node_version": "v24.20.0",
     "os": "win32 10.0.26200 x64",
     "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz"
   },
-  "started_at": "2026-11-24T11:08:19.248Z",
-  "finished_at": "2026-11-24T11:08:51.504Z",
+  "started_at": "2026-11-24T11:15:04.005Z",
+  "finished_at": "2026-11-24T11:15:35.723Z",
   "timings_ms": {
-    "generation": 10008,
-    "leakage": 13267,
-    "verification": 7737
+    "generation": 10139,
+    "leakage": 12867,
+    "verification": 7469
   },
   "counts": {
     "train": {
