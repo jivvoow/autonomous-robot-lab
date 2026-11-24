@@ -203,7 +203,11 @@ export function TelemetryPanel({
       aria-label="Robot telemetry"
       className="pointer-events-none absolute inset-x-4 top-16 xl:inset-x-auto xl:top-[72px] xl:right-8 xl:w-[280px]"
     >
-      <div className="rounded-md border border-line bg-surface/85 backdrop-blur-sm">
+      {/*
+        On wide screens the card never reaches the bottom 96 px toolbar zone (72 px top offset + 96 px zone
+        + 8 px gap = 176 px); if the log doesn't fit, the log scrolls instead of the card growing.
+      */}
+      <div className="rounded-md border border-line bg-surface/85 backdrop-blur-sm xl:flex xl:max-h-[calc(100dvh-176px)] xl:flex-col">
         {/* Mobile summary line */}
         <div className="flex items-center gap-3 py-1 pr-1 pl-3 xl:hidden">
           <p className="font-mono text-[11px] text-fg" aria-live="polite">
@@ -245,7 +249,7 @@ export function TelemetryPanel({
 
         <div
           id={detailsId}
-          className={`${open ? 'block' : 'hidden'} border-t border-line px-3 pt-2.5 pb-3 xl:block xl:border-t-0`}
+          className={`${open ? 'block' : 'hidden'} border-t border-line px-3 pt-2.5 pb-3 xl:flex xl:min-h-0 xl:flex-col xl:border-t-0`}
         >
           <dl>
             <Row label="Status" className="hidden xl:flex">
@@ -296,7 +300,7 @@ export function TelemetryPanel({
             </dl>
           </section>
 
-          <section className="mt-3 border-t border-line pt-2.5">
+          <section className="mt-3 border-t border-line pt-2.5 xl:flex xl:min-h-0 xl:flex-col">
             <div className="flex items-baseline justify-between">
               <SectionTitle>Log</SectionTitle>
               <ExportControls runCount={runCount} onExport={onExport} />
@@ -304,7 +308,7 @@ export function TelemetryPanel({
             {events.length === 0 ? (
               <p className="font-mono text-[11px] text-muted">No events yet. Set a goal on the grid.</p>
             ) : (
-              <ol className="space-y-0.5">
+              <ol aria-label="Event log, newest first" className="pointer-events-auto space-y-0.5 xl:min-h-0 xl:overflow-y-auto">
                 {events.map((event) => (
                   <li key={event.id} className="flex gap-2.5 font-mono text-[11px] leading-5 tabular-nums">
                     <span className="min-w-12 shrink-0 text-muted">T+{formatNumber(event.time, 1)}s</span>

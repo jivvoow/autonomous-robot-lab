@@ -4,7 +4,7 @@ import { algorithmKey } from '../../benchmark/runner'
 import type { AlgorithmConfig, BenchmarkConfig } from '../../benchmark/schema'
 import { isAbortError, startBenchmarkInWorker, type WorkerProgress, type WorkerRunHandle } from '../../benchmark/workerClient'
 import { algorithmStyle, formatCount, formatDensity, formatGrid } from '../algorithms'
-import { Chip, FILE_BUTTON, FOCUS, LABEL, PRIMARY_BUTTON, QUIET_BUTTON, SectionLabel, ViewPage } from '../controls'
+import { Chip, FILE_BUTTON, FOCUS, LABEL, PAGE_COLUMN, PRIMARY_BUTTON, QUIET_BUTTON, SectionLabel, ViewPage } from '../controls'
 import { downloadText } from '../download'
 import { mimeTypeOf, registerRunFiles } from '../runFiles'
 
@@ -148,12 +148,12 @@ function toggleIn<T>(list: readonly T[], value: T, on: boolean): T[] {
 function Field({ label, hint, htmlFor, children }: { label: string; hint?: ReactNode; htmlFor?: string; children: ReactNode }) {
   const Tag = htmlFor ? 'label' : 'span'
   return (
-    <div className="grid gap-2 border-t border-line py-3.5 sm:grid-cols-[10.5rem_minmax(0,1fr)] sm:gap-4">
+    <div className="grid gap-2 border-t border-line py-2.5 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4">
       <div>
-        <Tag htmlFor={htmlFor} className={`${LABEL} block pt-2 text-[10px] text-subtle`}>
+        <Tag htmlFor={htmlFor} className={`${LABEL} block pt-2 text-[10px] text-muted`}>
           {label}
         </Tag>
-        {hint && <p className="mt-0.5 font-mono text-[10px] text-subtle/80">{hint}</p>}
+        {hint && <p className="mt-0.5 font-mono text-[10px] text-subtle">{hint}</p>}
       </div>
       <div className="min-w-0">{children}</div>
     </div>
@@ -333,7 +333,7 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
 
   return (
     <ViewPage label="Experiments">
-      <div className="mx-auto grid max-w-[1120px] gap-x-12 gap-y-8 px-4 pt-5 pb-16 sm:px-8 sm:pt-7 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className={`${PAGE_COLUMN} grid gap-x-12 gap-y-8 pt-5 pb-16 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_340px]`}>
         <form
           aria-labelledby="experiment-form-title"
           onSubmit={(event) => {
@@ -441,7 +441,7 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
           </fieldset>
         </form>
 
-        <aside aria-label="Run" className="lg:sticky lg:top-7 lg:self-start">
+        <aside aria-label="Run" className="lg:sticky lg:top-6 lg:self-start">
           <div className="rounded-md border border-line bg-surface p-4">
             <SectionLabel>This run</SectionLabel>
             <dl className="mt-1.5">
@@ -514,8 +514,10 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
                 <div className="mt-4 border-t border-line pt-3">
                   <div className="flex items-center gap-2">
                     <span className="size-1.5 rounded-full bg-accent" aria-hidden />
-                    <SectionLabel>Finished · {run.data.experiment.config.experiment_id}</SectionLabel>
+                    <SectionLabel>Finished</SectionLabel>
                   </div>
+                  {/* Ids are case-sensitive (they prefix the file names), so not in the uppercase label style. */}
+                  <p className="mt-1 font-mono text-[11px] break-all text-fg">{run.data.experiment.config.experiment_id}</p>
                   <div className="mt-1.5">
                     <ResultSummary data={run.data} elapsedMs={run.elapsedMs} />
                   </div>

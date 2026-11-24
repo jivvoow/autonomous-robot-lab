@@ -64,8 +64,10 @@ export function EditToolbar({ mode, onModeChange, status, hasGoal, onPause, onRe
   }, [status, hasGoal, onPause, onResume, onCancel])
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 px-4 pb-5 sm:pb-8">
-      <p className="font-mono text-[11px] tracking-[0.12em] text-muted uppercase">{hint}</p>
+    // The whole stack (hint + toolbar) stays inside the bottom 96 px the scene keeps free of the grid:
+    // 16 px hint + 8 px gap + 42 px toolbar + 24 px bottom inset = 90 px.
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 px-4 pb-6">
+      <p className="font-mono text-[11px] leading-4 tracking-[0.12em] text-muted uppercase">{hint}</p>
 
       <div className="pointer-events-auto flex items-center gap-1 rounded-md border border-line bg-surface/85 p-1 backdrop-blur-sm">
         <div role="radiogroup" aria-label="Click action" className="flex gap-1">

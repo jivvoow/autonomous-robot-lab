@@ -3,7 +3,7 @@ import type { AnalyticsFilter, AnalyticsSummary, ExperimentData } from '../../be
 import { summarize } from '../../benchmark/aggregate'
 import { COMMITTED_DATASET_FILES, loadCommittedDataset } from '../../benchmark/datasetLoader'
 import { algorithmStyle, compareAlgorithmKeys, formatCount, formatDensity, formatGrid } from '../algorithms'
-import { Chip, FILE_BUTTON, FOCUS, LABEL, QUIET_BUTTON, Segmented, ViewPage } from '../controls'
+import { Chip, FILE_BUTTON, FOCUS, LABEL, PAGE_COLUMN, QUIET_BUTTON, Segmented, ViewPage } from '../controls'
 import { downloadText } from '../download'
 import { mimeTypeOf, runFiles } from '../runFiles'
 import { QualityChart, RatioCharts, ReachabilityChart, type Metric } from './charts'
@@ -51,10 +51,15 @@ function Provenance({ data }: { data: ExperimentData }) {
   parts.push({ text: `seed ${experiment.config.base_seed}` })
   parts.push({ text: `${experiment.config.timing_repeats} timing repeats` })
   return (
-    <p className="font-mono text-[11px] leading-5 text-muted">
+    // Items wrap as whole units, so a value like the seed never splits from its label.
+    <p className="flex flex-wrap gap-x-2 font-mono text-[11px] leading-5 text-muted">
       {parts.map((part, i) => (
-        <span key={i} title={part.title}>
-          {i > 0 && <span className="text-subtle"> · </span>}
+        <span key={i} title={part.title} className="whitespace-nowrap">
+          {i > 0 && (
+            <span className="mr-2 text-subtle" aria-hidden>
+              ·
+            </span>
+          )}
           {part.text}
         </span>
       ))}
@@ -150,12 +155,12 @@ function FilterGroup<T extends number | string>({
 }) {
   const selectedCount = values.filter((v) => !excluded.has(v)).length
   return (
-    <fieldset className="flex min-w-0 flex-wrap items-center gap-1.5">
-      <legend className={`${LABEL} float-left mr-1 w-full pb-1 text-[10px] text-subtle sm:w-auto sm:pb-0`}>{label}</legend>
+    <fieldset className="flex min-w-0 flex-wrap items-center gap-1">
+      <legend className={`${LABEL} float-left mr-1.5 w-full pb-1 text-[10px] text-subtle sm:w-auto sm:pb-0`}>{label}</legend>
       {values.map((value) => {
         const checked = !excluded.has(value)
         return (
-          <Chip key={value} checked={checked} disabled={checked && selectedCount === 1} onChange={(include) => onToggle(value, include)}>
+          <Chip key={value} dense checked={checked} disabled={checked && selectedCount === 1} onChange={(include) => onToggle(value, include)}>
             {format(value)}
           </Chip>
         )
@@ -213,7 +218,8 @@ function Dashboard({ data }: { data: ExperimentData }) {
     <>
       <Counts summary={summary} updating={updating} />
 
-      <div className="z-[1] -mx-4 mt-4 lg:sticky lg:top-0 space-y-2 border-y border-line bg-base/95 px-4 py-2.5 backdrop-blur-sm sm:-mx-8 sm:px-8 lg:flex lg:flex-wrap lg:items-center lg:gap-x-6 lg:space-y-0">
+      {/* One compact row from 1280 px; it sticks under the top bar, so its height is taken from every chart. */}
+      <div className="z-[1] mt-3 space-y-2 border-b border-line bg-base/95 py-2 backdrop-blur-sm lg:sticky lg:top-0 lg:flex lg:flex-wrap lg:items-center lg:gap-x-4 lg:gap-y-1.5 lg:space-y-0">
         <FilterGroup
           label="Grid"
           values={available.gridSizes}
@@ -237,7 +243,7 @@ function Dashboard({ data }: { data: ExperimentData }) {
         />
       </div>
 
-      <div className={`mt-6 transition-opacity duration-150 motion-reduce:transition-none ${updating ? 'opacity-60' : ''}`}>
+      <div className={`transition-opacity duration-150 motion-reduce:transition-none ${updating ? 'opacity-60' : ''}`}>
         <ReachabilityChart
           frame={{
             title: 'Reachability by obstacle density',
@@ -273,7 +279,7 @@ function Dashboard({ data }: { data: ExperimentData }) {
             metric={metric}
           />
         ) : (
-          <section className="border-t border-line pt-5 pb-8">
+          <section className="border-t border-line pt-5 pb-8 first:border-t-0">
             <h3 className="text-sm font-medium text-fg">Work relative to Dijkstra</h3>
             <Empty>No paired ratios for this selection: select at least one algorithm other than Dijkstra, and a condition with reachable maps.</Empty>
           </section>
@@ -290,7 +296,7 @@ function Dashboard({ data }: { data: ExperimentData }) {
             algorithmKeys={compared}
           />
         ) : (
-          <section className="border-t border-line pt-5 pb-8">
+          <section className="border-t border-line pt-5 pb-8 first:border-t-0">
             <h3 className="text-sm font-medium text-fg">Path quality</h3>
             <Empty>No reachable maps with a non-Dijkstra algorithm in this selection.</Empty>
           </section>
@@ -335,7 +341,7 @@ export function AnalyticsView({ browserRun }: AnalyticsViewProps) {
 
   return (
     <ViewPage label="Analytics">
-      <div className="mx-auto max-w-[1120px] px-4 pt-5 pb-16 sm:px-8 sm:pt-7">
+      <div className={`${PAGE_COLUMN} pt-5 pb-16 sm:pt-6`}>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <Segmented<Source>
             label="Data source"
@@ -389,14 +395,16 @@ export function AnalyticsView({ browserRun }: AnalyticsViewProps) {
           </div>
         )}
 
-        <p className="mt-2 max-w-3xl border-t border-line pt-4 text-xs leading-5 text-muted">
+        <div className="mt-2 border-t border-line pt-4">
+          <p className="max-w-3xl text-xs leading-5 text-muted">
           Planning times are relative: they come from one device in one run, so compare algorithms within a dataset, not
           across machines or runs. Node counts and path costs are deterministic. Full analysis with all checks:{' '}
           <a href={RESULTS_DOC_URL} target="_blank" rel="noreferrer" className={`rounded-sm text-fg underline decoration-line underline-offset-2 hover:decoration-muted ${FOCUS}`}>
             BENCHMARK_RESULTS.md
           </a>
           .
-        </p>
+          </p>
+        </div>
       </div>
     </ViewPage>
   )

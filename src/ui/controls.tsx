@@ -23,6 +23,13 @@ export const PRIMARY_BUTTON = `${LABEL} inline-flex min-h-9 items-center justify
 /** Content offset under the fixed-height top bar (see TopBar). */
 export const TOP_BAR_SPACE = 'h-14 shrink-0'
 
+/**
+ * Content column of the full-page views: 1440 px including the 32 px side padding, so up to a 1440 px
+ * viewport its edges line up with the top bar's title and nav; wider screens centre it.
+ * Running text inside keeps its own max width.
+ */
+export const PAGE_COLUMN = 'mx-auto w-full max-w-[1440px] px-4 sm:px-8'
+
 export interface SegmentOption<T extends string> {
   value: T
   label: ReactNode
@@ -73,18 +80,23 @@ export function Chip({
   onChange,
   disabled,
   title,
+  dense = false,
   children,
 }: {
   checked: boolean
   onChange: (checked: boolean) => void
   disabled?: boolean
   title?: string
+  /** Shorter chip for filter bars, where several groups share one row. */
+  dense?: boolean
   children: ReactNode
 }) {
   return (
     <label
       title={title}
-      className={`inline-flex min-h-8 cursor-pointer items-center gap-2 rounded border px-2.5 font-mono text-xs tabular-nums ${EASE} has-focus-visible:outline-1 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent has-disabled:cursor-not-allowed ${
+      className={`inline-flex cursor-pointer items-center rounded border font-mono tabular-nums ${
+        dense ? 'min-h-7 gap-1.5 px-1.5 text-[11px]' : 'min-h-8 gap-2 px-2.5 text-xs'
+      } ${EASE} has-focus-visible:outline-1 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent has-disabled:cursor-not-allowed ${
         checked ? 'border-muted/60 bg-elevated text-fg' : 'border-line text-muted hover:text-fg'
       }`}
     >

@@ -10,7 +10,7 @@ import {
   type MarkerShape,
   type SeriesStyle,
 } from '../algorithms'
-import { QUIET_BUTTON } from '../controls'
+import { FOCUS, QUIET_BUTTON } from '../controls'
 
 /*
  * Hand-written SVG charts for the Analytics view. Every mark is computed from the summary values;
@@ -18,7 +18,9 @@ import { QUIET_BUTTON } from '../controls'
  */
 
 const FALLBACK_WIDTH = 640
-const TICK_TEXT = 'fill-muted font-mono text-[10px] tabular-nums'
+const TICK_TEXT = 'fill-muted font-mono text-[11px] tabular-nums'
+/** Sample-size line under each category: one step quieter than the tick label, but not smaller than 10 px. */
+const N_TEXT = 'fill-subtle font-mono text-[10px] tabular-nums'
 const MARKER_SIZE = 3.5
 const CAP = 3
 /** Extra gap before the pooled "All" column in the ratio chart, in bands. */
@@ -115,7 +117,7 @@ function ChartFrame({
   const tableId = useId()
   const headingId = useId()
   return (
-    <section aria-labelledby={headingId} className="border-t border-line pt-5 pb-8">
+    <section aria-labelledby={headingId} className="border-t border-line pt-5 pb-8 first:border-t-0">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h3 id={headingId} className="text-sm font-medium text-fg">
           {title}
@@ -134,21 +136,28 @@ function ChartFrame({
       >
         {showTable ? 'Hide table' : 'Show table'}
       </button>
-      <div id={tableId} hidden={!showTable} className="mt-2 overflow-x-auto">
+      {/* Long tables (the ratio table has ~100 rows) scroll inside a box that fits a 720 px screen with the filter bar. */}
+      <div
+        id={tableId}
+        hidden={!showTable}
+        tabIndex={showTable ? 0 : undefined}
+        aria-label={`${title} data`}
+        className={`mt-2 max-h-[min(26rem,55vh)] max-w-4xl overflow-auto rounded-sm border border-line ${FOCUS}`}
+      >
         {table}
       </div>
     </section>
   )
 }
 
-const TH = 'px-2 py-1 text-left font-mono text-[10px] font-normal tracking-[0.12em] text-subtle uppercase'
+const TH = 'sticky top-0 bg-surface px-2 py-1.5 text-left font-mono text-[10px] font-normal tracking-[0.12em] text-muted uppercase shadow-[inset_0_-1px_0_var(--color-line)]'
 const TD = 'px-2 py-1 font-mono text-[11px] text-fg tabular-nums whitespace-nowrap'
 
 function DataTable({ head, rows }: { head: readonly string[]; rows: readonly (readonly ReactNode[])[] }) {
   return (
     <table className="min-w-full border-collapse">
       <thead>
-        <tr className="border-b border-line">
+        <tr>
           {head.map((h, i) => (
             <th key={h} scope="col" className={`${TH} ${i > 0 ? 'text-right' : ''}`}>
               {h}
@@ -158,7 +167,7 @@ function DataTable({ head, rows }: { head: readonly string[]; rows: readonly (re
       </thead>
       <tbody>
         {rows.map((row, r) => (
-          <tr key={r} className="border-b border-line/60">
+          <tr key={r} className="border-b border-line/60 last:border-b-0">
             {row.map((cell, i) => (
               <td key={i} className={`${TD} ${i > 0 ? 'text-right' : ''}`}>
                 {cell}
@@ -187,7 +196,7 @@ function dodge(index: number, count: number, band: number): number {
 /* ------------------------------------------------------------------ 1. Reachability */
 
 const REACH_HEIGHT = 230
-const REACH_MARGIN = { top: 10, right: 10, bottom: 40, left: 40 }
+const REACH_MARGIN = { top: 10, right: 10, bottom: 40, left: 42 }
 const PERCENT_TICKS = [0, 0.25, 0.5, 0.75, 1]
 
 export function ReachabilityChart({
@@ -246,10 +255,10 @@ export function ReachabilityChart({
             const totals = sizes.map((s) => find(s, density)?.total).filter((n): n is number => n !== undefined)
             return (
               <g key={density}>
-                <text x={xAt(i)} y={m.top + plotH + 15} textAnchor="middle" className={TICK_TEXT}>
+                <text x={xAt(i)} y={m.top + plotH + 16} textAnchor="middle" className={TICK_TEXT}>
                   {formatDensity(density)}
                 </text>
-                <text x={xAt(i)} y={m.top + plotH + 28} textAnchor="middle" className="fill-subtle font-mono text-[9px] tabular-nums">
+                <text x={xAt(i)} y={m.top + plotH + 30} textAnchor="middle" className={N_TEXT}>
                   n {rangeText(totals)}
                 </text>
               </g>
@@ -285,7 +294,7 @@ export function ReachabilityChart({
 /* ------------------------------------------------------------------ 2. Work relative to Dijkstra */
 
 const RATIO_HEIGHT = 230
-const RATIO_MARGIN = { top: 10, right: 8, bottom: 40, left: 38 }
+const RATIO_MARGIN = { top: 10, right: 8, bottom: 40, left: 42 }
 
 function metricOf(cell: RatioCell, metric: Metric): MedianWithCi {
   return metric === 'nodesExpanded' ? cell.nodesExpanded : cell.planningTimeMs
@@ -381,7 +390,7 @@ function RatioPanel({
             </g>
           ))}
           <line x1={m.left} x2={m.left + plotW} y1={yAt(1)} y2={yAt(1)} className="stroke-muted" strokeWidth={1} strokeDasharray="4 3" />
-          <text x={m.left + 4} y={yAt(1) - 4} className="fill-muted font-mono text-[9px] tracking-[0.08em]">
+          <text x={m.left + 4} y={yAt(1) - 4} className="fill-muted font-mono text-[10px] tracking-[0.08em]">
             = DIJKSTRA
           </text>
           <line x1={dividerX} x2={dividerX} y1={m.top} y2={m.top + plotH} className="stroke-line" strokeWidth={1} />
@@ -389,10 +398,10 @@ function RatioPanel({
             const ns = algorithmKeys.map((key) => find(key, density)).filter((c): c is RatioCell => c !== undefined).map((c) => metricOf(c, metric).n)
             return (
               <g key={density ?? 'all'}>
-                <text x={xAt(i)} y={m.top + plotH + 15} textAnchor="middle" className={density === null ? `${TICK_TEXT} fill-fg` : TICK_TEXT}>
+                <text x={xAt(i)} y={m.top + plotH + 16} textAnchor="middle" className={density === null ? `${TICK_TEXT} fill-fg` : TICK_TEXT}>
                   {density === null ? 'All' : formatDensity(density)}
                 </text>
-                <text x={xAt(i)} y={m.top + plotH + 28} textAnchor="middle" className="fill-subtle font-mono text-[9px] tabular-nums">
+                <text x={xAt(i)} y={m.top + plotH + 30} textAnchor="middle" className={N_TEXT}>
                   n {rangeText(ns)}
                 </text>
               </g>
