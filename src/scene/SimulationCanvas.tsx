@@ -1,42 +1,69 @@
 import { Canvas } from '@react-three/fiber'
-import { RobotPlaceholder } from '../robot/RobotPlaceholder'
+import type { ReactNode } from 'react'
+import { GRID, gridSize, type GridCell } from '../map/coordinates'
+import { CAMERA_FOV, CAMERA_NEAR, CameraRig } from './CameraRig'
+import { FloorGrid } from './FloorGrid'
+import { GoalMarker } from './GoalMarker'
+import { Obstacles } from './Obstacles'
 import { palette } from './palette'
 
+// Large enough that its edge is always past the fog end, at any allowed zoom.
+const FLOOR_SIZE = 240 // m
+
+const { width: GRID_WIDTH, depth: GRID_DEPTH } = gridSize(GRID)
+// Shadow camera covers the grid with a margin for shadows cast from objects near its edge.
+const SHADOW_HALF_EXTENT = Math.max(GRID_WIDTH, GRID_DEPTH) / 2 + 1.5
+const SHADOW_MAP_SIZE = 2048
+const KEY_LIGHT_POSITION: [number, number, number] = [-4, 10, 5]
+
+interface SimulationCanvasProps {
+  obstacles: readonly GridCell[]
+  goal: GridCell | null
+  onCellClick: (cell: GridCell) => void
+  /** Dynamic objects (e.g. the robot) mounted inside the scene. */
+  children?: ReactNode
+}
+
 /**
- * Root of the 3D view. Owns the renderer, camera, lighting and static environment.
- * Robot, map and path visuals are mounted as children of this scene.
+ * Root of the 3D view. Owns the renderer, camera, lighting and static environment,
+ * and renders the grid map state (obstacles, goal) it is given.
  */
-export function SimulationCanvas() {
+export function SimulationCanvas({ obstacles, goal, onCellClick, children }: SimulationCanvasProps) {
   return (
     <Canvas
       shadows="percentage"
       dpr={[1, 2]}
-      camera={{ position: [3.8, 3, 3.8], fov: 38, near: 0.1, far: 100 }}
+      camera={{ fov: CAMERA_FOV, near: CAMERA_NEAR }}
     >
       <color attach="background" args={[palette.background]} />
-      <fog attach="fog" args={[palette.background, 7, 18]} />
+      <CameraRig />
 
       <hemisphereLight args={['#b9c7d6', '#05070a', 0.6]} />
       <directionalLight
-        position={[-4, 8, 5]}
+        position={KEY_LIGHT_POSITION}
         intensity={2.2}
         castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-6}
-        shadow-camera-right={6}
-        shadow-camera-top={6}
-        shadow-camera-bottom={-6}
+        shadow-mapSize={[SHADOW_MAP_SIZE, SHADOW_MAP_SIZE]}
+        shadow-camera-left={-SHADOW_HALF_EXTENT}
+        shadow-camera-right={SHADOW_HALF_EXTENT}
+        shadow-camera-top={SHADOW_HALF_EXTENT}
+        shadow-camera-bottom={-SHADOW_HALF_EXTENT}
+        shadow-camera-far={30}
         shadow-bias={-0.0005}
       />
-      {/* Cool rim light to separate the robot from the dark background */}
+      {/* Cool rim light to separate objects from the dark background */}
       <directionalLight position={[5, 3, -4]} intensity={0.8} color="#7fb8ff" />
 
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
-        <planeGeometry args={[60, 60]} />
+        <planeGeometry args={[FLOOR_SIZE, FLOOR_SIZE]} />
         <meshStandardMaterial color={palette.floor} roughness={0.95} metalness={0} />
       </mesh>
 
-      <RobotPlaceholder />
+      <FloorGrid onCellClick={onCellClick} />
+      <Obstacles cells={obstacles} onCellClick={onCellClick} />
+      <GoalMarker cell={goal} />
+
+      {children}
     </Canvas>
   )
 }
