@@ -44,10 +44,11 @@ React 19 · TypeScript (strict) · Vite · Three.js · React Three Fiber · Tail
 
 ```bash
 npm run dev        # 개발 서버 (http://localhost:5173)
-npm run typecheck  # tsc -b
+npm run typecheck  # tsc -b (app + vite config + scripts/)
 npm run lint       # oxlint
 npm run build      # tsc -b && vite build
 npm test           # vitest run
+npm run bench -- --preset quick|full [--seed n] [--save-layouts] [--force]   # Node 벤치마크 (tsx)
 ```
 
 > Windows: 터미널 경로가 소문자 드라이브(`c:\...`)이면 Vitest가 두 번 로드되어 "failed to find the current suite" 오류가 난다. 대문자 `C:\...` 경로에서 실행한다.

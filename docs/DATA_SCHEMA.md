@@ -3,7 +3,7 @@
 Autonomous Robot Lab의 주행 데이터 형식입니다. 타입 정의의 단일 출처는 [`src/telemetry/schema.ts`](../src/telemetry/schema.ts)이며, 이 문서는 필드의 의미와 측정 방법을 설명합니다.
 
 - **스키마 버전:** `1.0.0` (`TELEMETRY_SCHEMA_VERSION`). 필드를 추가하면 minor, 이름 변경·삭제는 major를 올립니다.
-- **범위:** Phase 5의 주행 기록만 다룹니다. 경로 탐색 벤치마크(`planning_time_ms`, `nodes_expanded` 등) 스키마는 Phase 6에서 이 문서에 추가합니다.
+- **범위:** 주행 기록(Phase 5, 스키마 `1.0.0`, [`src/telemetry/schema.ts`](../src/telemetry/schema.ts))과 내비게이션 벤치마크(Phase 6, 스키마 `1.0.0`, [`src/benchmark/schema.ts`](../src/benchmark/schema.ts))를 다룹니다. 실험 방법은 [EXPERIMENT_DESIGN.md](EXPERIMENT_DESIGN.md)에 있습니다.
 - **성격:** 모든 값은 **시뮬레이션 데이터**입니다. 로봇 이동은 속도·회전 속도 제한이 있는 운동학 모델이며 물리 시뮬레이션이 아닙니다.
 
 ## 데이터 출처
@@ -111,6 +111,59 @@ Autonomous Robot Lab의 주행 데이터 형식입니다. 타입 정의의 단�
 - **자동 주행의 입력 오류:** 격자 밖 출발점·목적지, 양수가 아닌 `dt`·시간 예산은 `end_reason = error`로 기록합니다. 격자 안에서 경로가 없는 경우만 `no_path`입니다.
 - **유효성 검사(`validateDataset`):** 스키마 버전, `run_id` 중복, 샘플–런 연결, 샘플 수, 시간·누적 거리·재탐색 횟수의 단조 증가, 격자 범위, 속도 ≤ 1.2 m/s, 첫 샘플(0 ms·0 m), 도착 ⇔ `arrived`, 도착 런의 최종 위치 = 목적지 칸 중심, 마지막 샘플 거리 = `total_distance_m`, `travel_time_s + paused_time_s ≤ elapsed_time_s`, 자동 주행 규칙(일시정지 0, `started_at` null), `error_message` ⇔ `error`, `map_id`·장애물 수 일치를 검사합니다. 샘플 상한에 걸린 런은 최종 상태 관련 검사를 건너뜁니다.
 - `sample_interval_ms`는 항상 `SAMPLE_INTERVAL_MS`(100)로 기록됩니다. 앱 안에서 다른 주기를 쓰는 기록기는 없습니다.
+
+## 내비게이션 벤치마크 — `data/benchmarks/<experiment_id>/`
+
+`npm run bench`가 만드는 파일입니다. 모든 행에 `experiment_id`가 있어 여러 실험을 합쳐 분석할 수 있습니다.
+
+| 파일 | 행 단위 | 내용 |
+| --- | --- | --- |
+| `experiment.json` | 실험 1개 | 스키마·생성기 버전, 설정 전체, 실행 환경, 시작/종료 시각, 행 수 |
+| `maps.csv` | 지도 1개 | 생성 조건과 결과 (`MapRecord`) |
+| `planning.csv` | 지도 × 알고리즘 | 정확성 지표 + 시간 요약 (`PlanningRecord`) |
+| `timings.csv` | 측정 배치 1개 | 시간 원시값 (`TimingSample`) |
+| `drives.csv` | 지도 1개 | A\* 경로 헤드리스 주행 요약 (`DriveRun`, `source = auto`) |
+| `layouts.json` | 지도 1개 | 장애물 배치 (`--save-layouts`일 때만) |
+
+### `experiment.json` 환경 정보
+
+`app_version`, `git_commit`, `git_dirty`(커밋되지 않은 변경 여부), `node_version`, `os`, `cpu`, `clock`(`performance.now`). git을 쓸 수 없으면 null입니다. `started_at`/`finished_at`은 메타데이터이며 생성·측정에 쓰이지 않습니다. `counts.maps`는 실패한 지도를 포함하고(`maps_failed`는 그 부분집합), `counts.planning_results`는 오류 행을 포함합니다.
+
+### `maps.csv` (`MapRecord`)
+
+| 필드 | 설명 |
+| --- | --- |
+| `map_id` | 생성된 배치의 해시 (아래 `map_id` 규칙). 생성 실패 시 빈 값 |
+| `random_seed` | 이 지도의 시드 (`base_seed`·크기·밀도·인덱스에서 유도) |
+| `grid_width`, `grid_height`, `cell_size_m` | 격자 크기와 칸 크기 |
+| `obstacle_density` | 설계상 목표 밀도 |
+| `obstacle_count`, `actual_density` | 실제 장애물 수와 비율. 생성 실패 시 null |
+| `start_col/row`, `goal_col/row` | 출발점·목적지 (항상 빈 칸, 서로 다름) |
+| `start_goal_octile` | 출발점–목적지 octile 거리 (칸 단위, 경로 비용의 하한) |
+| `reachable` | Dijkstra 기준 탐색 결과로 판정한 도달 가능 여부 |
+| `map_generation_method` | `uniform-random@1` |
+| `generation_status`, `failure_reason` | `ok` / `failed`와 실패 이유 |
+
+### `planning.csv` (`PlanningRecord`)
+
+| 필드 | 설명 |
+| --- | --- |
+| `random_seed` | 지도 시드. `maps.csv`와 연결하는 키 (같은 배치라도 출발점·목적지가 다르면 `map_id`가 겹칠 수 있으므로 시드로 연결) |
+| `algorithm`, `algorithm_key`, `heuristic_weight`, `algorithm_parameters` | `astar`/`dijkstra`/`weighted-astar`, 고유 라벨(예: `weighted-astar-w2`), 실제 쓰인 w(설정이 거부된 오류 행은 null), 설정 JSON |
+| `termination_reason` | `found`, `no_path`(정상 결과), `invalid_input`, `error`(탐색 중 예외) |
+| `error_message` | `error`일 때만 |
+| `path_found`, `path_cost`, `path_length_m`, `path_cells` | 경로 유무, 비용(칸 단위), 길이(m), 칸 수 |
+| `nodes_expanded` | 아직 닫히지 않은 노드를 실제로 확장한 횟수. 중복·오래된 큐 항목은 제외 |
+| `nodes_generated` | 열린 집합에 넣은 횟수 (출발점·중복 포함) |
+| `reference_cost`, `optimality_gap` | 같은 지도의 Dijkstra 비용과 (비용 − 기준) / 기준. 기준이 없거나 0이면 null |
+| `timing_iterations`, `timing_repeats` | 배치당 탐색 횟수, 실제 측정한 배치 수(오류 행·미측정은 0) |
+| `planning_time_ms_median/mean/min/p90` | `timings.csv` 원시값의 요약 (ms/탐색). 측정하지 않았으면 null |
+
+정확성 지표는 **시간을 재지 않는 별도 1회 탐색**에서 기록합니다.
+
+### `timings.csv` (`TimingSample`)
+
+`map_id`, `random_seed`, `algorithm_key`, `repeat_index`, `iterations`, `time_ms_per_search`(= 배치 시간 / 반복 횟수). 분포·분위수 분석은 이 원시값으로 합니다. 행 순서는 측정 순서(지도 안에서 섞인 알고리즘 순서)입니다.
 
 ## `map_id`
 
