@@ -32,7 +32,10 @@ npm run dev        # 개발 서버 (http://localhost:5173)
 npm run typecheck  # tsc -b
 npm run lint       # oxlint
 npm run build      # tsc -b && vite build
+npm test           # vitest run
 ```
+
+> Windows: 터미널 경로가 소문자 드라이브(`c:\...`)이면 Vitest가 두 번 로드되어 "failed to find the current suite" 오류가 난다. 대문자 `C:\...` 경로에서 실행한다.
 
 ## 폴더 구조
 
@@ -40,12 +43,15 @@ npm run build      # tsc -b && vite build
 src/
 ├── App.tsx        # 레이아웃: 전체 화면 3D 캔버스 + UI 오버레이
 ├── index.css      # Tailwind + 디자인 토큰 (@theme)
-├── scene/         # Canvas, 조명, 환경, palette.ts(씬 색상)
-├── robot/         # 로봇 모델 및 (향후) 이동 제어
-└── ui/            # 2D 오버레이 UI / 대시보드
+├── map/           # 순수 TS: coordinates.ts(격자↔월드 좌표, GRID 20×20·0.5m), gridMap.ts(불변 장애물 지도)
+├── simulation/    # 순수 TS: motion.ts(로봇 운동학 스텝), types.ts(EditMode, DriveStatus)
+├── scene/         # Canvas, 카메라(CameraRig), 그리드·피킹(FloorGrid), 장애물, 목적지 마커, palette.ts
+├── robot/         # 로봇 모델(RobotPlaceholder), 이동 제어(RobotController)
+└── ui/            # 2D 오버레이: TopBar, EditToolbar
 ```
 
-향후 필요할 때 추가: `map/`(격자 지도·좌표 변환, Phase 2), `pathfinding/`(A\*, Phase 3), `simulation/`(공유 상태).
+상태는 `App.tsx`의 React state(지도, 목적지, 편집 모드, 주행 상태)와 매 프레임 갱신되는 `poseRef`에 있다.
+향후 필요할 때 추가: `pathfinding/`(A\*, Phase 3). 공유 상태가 복잡해지면 Zustand 검토.
 
 ## 코딩 컨벤션
 
@@ -54,6 +60,8 @@ src/
 - 컴포넌트는 named export (`export function RobotPlaceholder`), `App`만 default export.
 - 파일을 불필요하게 잘게 쪼개지 않는다. 빈 폴더·미래용 추상화를 만들지 않는다.
 - 3D 좌표 단위는 미터. 로봇 로컬 좌표계에서 **+Z가 전진 방향**, 원점은 바닥면의 차축 중심.
+- 격자: 월드 원점 중심, `col`→+X, `row`→+Z, 셀 (0,0)은 -X/-Z 모서리. 변환은 항상 `src/map/coordinates.ts`를 쓴다.
+- 로봇 heading은 Y축 회전(rad), Three.js `rotation.y`와 같다 (0 = +Z, π/2 = +X).
 - 매직 넘버는 파일 상단의 이름 있는 상수로 둔다.
 - 주석은 "왜"를 설명할 때만 쓴다.
 
@@ -82,7 +90,7 @@ src/
 ## 개발 단계
 
 1. **Phase 1 — 기반 구축** ✅ (Vite/TS/Tailwind/R3F 설정, 기본 씬, 로봇 플레이스홀더, README, CLAUDE.md)
-2. **Phase 2 — 3D 시뮬레이션 환경**: 바닥 그리드, 격자 지도, 좌표계 정의, 격자↔월드 좌표 변환, 장애물 추가·제거, 목적지 지정, 카메라 회전·확대, 기본 로봇 이동(직선), Vitest 도입 + 격자·좌표 변환 테스트
+2. **Phase 2 — 3D 시뮬레이션 환경** ✅: 바닥 그리드, 격자 지도, 좌표계 정의, 격자↔월드 좌표 변환, 장애물 추가·제거, 목적지 지정, 카메라 회전·확대, 기본 로봇 이동(직선), Vitest 도입 + 격자·좌표 변환 테스트
    - Orchestrator: 공통 타입·좌표계, 설정, 기본 로봇 이동, 통합, Git
    - Navigation: 격자 지도 자료구조, 좌표 변환, 장애물 관리, 테스트
    - 3D Simulation: 바닥 그리드, 장애물 렌더링, 목적지 마커, 카메라 조작
@@ -95,9 +103,11 @@ src/
 
 ## 현재 상태 · 다음 작업
 
-- **현재:** Phase 1 완료, Phase 2 시작 전 (사용자 확인 대기).
-- **다음:** Phase 2 — 공통 타입·좌표계(격자 셀 크기, 원점, 축 방향) 확정 → Vitest·drei 설치 → Navigation / 3D Simulation 에이전트 병렬 위임 → 로봇 기본 이동·통합.
-- **알려진 사항:** 프로덕션 번들이 단일 청크 약 1.1MB(gzip 약 310KB) — Phase 5 번들 분할 대상. R3F가 `THREE.Clock` deprecation 경고를 콘솔에 출력함(라이브러리 내부, 기능 영향 없음).
+- **현재:** Phase 2 완료, Phase 3 시작 전 (사용자 확인 대기).
+  - 목적지 모드: 셀 클릭 → 로봇이 **직선**으로 이동. 직선 위에 장애물이 있으면 앞에서 멈추고 `blocked`, 장애물을 치우면 재개.
+  - 장애물 모드: 셀 클릭으로 추가/제거 (로봇이 있는 셀·목적지 셀은 불가).
+- **다음:** Phase 3 — `src/pathfinding/aStar.ts`(+테스트) → 경로 시각화 → RobotController를 경로 웨이포인트 추종으로 변경 → 장애물 변경 시 재탐색 → 경로 없음 처리.
+- **알려진 사항:** 프로덕션 번들이 단일 청크 약 1.2MB(gzip 약 320KB) — Phase 5 번들 분할 대상. 장애물 색 대비, 모바일 세로 화면의 평평한 카메라 각도, 로봇 크기는 Phase 5 시각 개선 때 재검토. R3F가 `THREE.Clock` deprecation 경고를 콘솔에 출력함(라이브러리 내부, 기능 영향 없음).
 
 ## 멀티에이전트 오케스트레이션
 
