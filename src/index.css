@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens — single source of truth for UI colors and type.
+ * 3D scene colors mirror these values in src/scene/palette.ts.
+ */
+@theme {
+  --color-base: #07090c;
+  --color-surface: #0d1117;
+  --color-elevated: #141a22;
+  --color-line: #1f2730;
+
+  --color-fg: #e6edf3;
+  --color-muted: #8b97a6;
+  --color-subtle: #566170;
+
+  --color-accent: #3ddbc3;
+  --color-warn: #f2b84b;
+  --color-danger: #ff5d5d;
+
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-mono: ui-monospace, 'JetBrains Mono', 'SF Mono', 'Cascadia Code', Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-base font-sans text-fg antialiased;
+    color-scheme: dark;
+  }
+}
