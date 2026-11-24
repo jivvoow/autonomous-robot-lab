@@ -12,7 +12,7 @@ export function TopBar() {
         </h1>
       </div>
       <p className="hidden font-mono text-[11px] tracking-[0.15em] text-subtle uppercase sm:block">
-        v0.2 · Grid simulation
+        v0.3 · A* navigation
       </p>
     </header>
   )

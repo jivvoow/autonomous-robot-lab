@@ -15,14 +15,14 @@ const STATUS_LABEL: Record<DriveStatus, string> = {
   idle: 'Idle',
   moving: 'Moving',
   arrived: 'Arrived',
-  blocked: 'Blocked',
+  unreachable: 'No path',
 }
 
 const STATUS_DOT: Record<DriveStatus, string> = {
   idle: 'bg-subtle',
   moving: 'bg-accent',
   arrived: 'bg-fg',
-  blocked: 'bg-warn',
+  unreachable: 'bg-warn',
 }
 
 /** Bottom toolbar: chooses what a grid click does and shows the robot's drive state. */

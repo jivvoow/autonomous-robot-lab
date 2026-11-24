@@ -5,6 +5,7 @@ import { CAMERA_FOV, CAMERA_NEAR, CameraRig } from './CameraRig'
 import { FloorGrid } from './FloorGrid'
 import { GoalMarker } from './GoalMarker'
 import { Obstacles } from './Obstacles'
+import { PathLine } from './PathLine'
 import { palette } from './palette'
 
 // Large enough that its edge is always past the fog end, at any allowed zoom.
@@ -19,6 +20,10 @@ const KEY_LIGHT_POSITION: [number, number, number] = [-4, 10, 5]
 interface SimulationCanvasProps {
   obstacles: readonly GridCell[]
   goal: GridCell | null
+  goalReachable: boolean
+  path: readonly GridCell[] | null
+  /** Index of the path waypoint the robot is driving toward. */
+  pathProgress: number
   onCellClick: (cell: GridCell) => void
   /** Dynamic objects (e.g. the robot) mounted inside the scene. */
   children?: ReactNode
@@ -28,7 +33,15 @@ interface SimulationCanvasProps {
  * Root of the 3D view. Owns the renderer, camera, lighting and static environment,
  * and renders the grid map state (obstacles, goal) it is given.
  */
-export function SimulationCanvas({ obstacles, goal, onCellClick, children }: SimulationCanvasProps) {
+export function SimulationCanvas({
+  obstacles,
+  goal,
+  goalReachable,
+  path,
+  pathProgress,
+  onCellClick,
+  children,
+}: SimulationCanvasProps) {
   return (
     <Canvas
       shadows="percentage"
@@ -61,7 +74,8 @@ export function SimulationCanvas({ obstacles, goal, onCellClick, children }: Sim
 
       <FloorGrid onCellClick={onCellClick} />
       <Obstacles cells={obstacles} onCellClick={onCellClick} />
-      <GoalMarker cell={goal} />
+      <PathLine path={path} progress={pathProgress} />
+      <GoalMarker cell={goal} reachable={goalReachable} />
 
       {children}
     </Canvas>

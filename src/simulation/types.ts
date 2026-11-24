@@ -2,8 +2,7 @@
 export type EditMode = 'goal' | 'obstacle'
 
 /**
- * Robot drive state.
- * Phase 2 drives in a straight line, so `blocked` means an obstacle sits on that line;
- * path planning around obstacles arrives with A* in Phase 3.
+ * Robot drive state. `unreachable` means A* found no path to the goal; the robot finishes
+ * its current cell move and waits until an obstacle edit opens a route.
  */
-export type DriveStatus = 'idle' | 'moving' | 'arrived' | 'blocked'
+export type DriveStatus = 'idle' | 'moving' | 'arrived' | 'unreachable'

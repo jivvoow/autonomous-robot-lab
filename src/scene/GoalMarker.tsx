@@ -20,17 +20,20 @@ const prefersReducedMotion =
 
 interface GoalMarkerProps {
   cell: GridCell | null
+  /** False when no path to the goal exists; the marker switches to the warning color. */
+  reachable: boolean
 }
 
-export function GoalMarker({ cell }: GoalMarkerProps) {
+export function GoalMarker({ cell, reachable }: GoalMarkerProps) {
   if (!cell) return null
+  const color = reachable ? palette.accent : palette.warn
   const { x, z } = cellToWorld(GRID, cell)
   return (
     <group position={[x, MARKER_Y, z]} rotation-x={-Math.PI / 2}>
       <mesh>
         <ringGeometry args={[RING_INNER, RING_OUTER, RING_SEGMENTS]} />
         <meshBasicMaterial
-          color={palette.accent}
+          color={color}
           transparent
           opacity={RING_OPACITY}
           depthWrite={false}
@@ -39,15 +42,15 @@ export function GoalMarker({ cell }: GoalMarkerProps) {
       </mesh>
       <mesh>
         <circleGeometry args={[DOT_RADIUS, RING_SEGMENTS / 2]} />
-        <meshBasicMaterial color={palette.accent} toneMapped={false} />
+        <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
-      {!prefersReducedMotion && <PulseRing />}
+      {!prefersReducedMotion && <PulseRing color={color} />}
     </group>
   )
 }
 
 /** Decorative ring that expands and fades out from the marker, on a loop. */
-function PulseRing() {
+function PulseRing({ color }: { color: string }) {
   const meshRef = useRef<Mesh>(null)
   const materialRef = useRef<MeshBasicMaterial>(null)
 
@@ -65,7 +68,7 @@ function PulseRing() {
       <ringGeometry args={[RING_INNER, RING_OUTER, RING_SEGMENTS]} />
       <meshBasicMaterial
         ref={materialRef}
-        color={palette.accent}
+        color={color}
         transparent
         opacity={PULSE_OPACITY}
         depthWrite={false}
