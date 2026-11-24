@@ -1,0 +1,6 @@
+# Direct dependencies of the benchmark analysis (free, open source, local only).
+# Exact versions of all transitive packages are pinned in requirements.lock.txt.
+numpy==2.5.5
+pandas==3.1.1
+matplotlib==3.11.2
+scipy==1.18.1

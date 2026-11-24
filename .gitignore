@@ -30,3 +30,7 @@ dist-ssr
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Python analysis environment
+analysis/.venv/
+__pycache__/
