@@ -51,8 +51,12 @@ export function RobotController({
       const target = cellToWorld(GRID, path[nextRef.current])
       const step = stepToward(before, target, LIMITS, dt)
       poseRef.current = step.pose
-      tripRef.current.distance += Math.hypot(step.pose.x - before.x, step.pose.z - before.z)
-      tripRef.current.elapsed += dt
+      const moved = Math.hypot(step.pose.x - before.x, step.pose.z - before.z)
+      // Count drive time only for frames where the robot actually moved or turned.
+      if (moved > 0 || step.pose.heading !== before.heading) {
+        tripRef.current.distance += moved
+        tripRef.current.elapsed += dt
+      }
       if (step.arrived) {
         nextRef.current += 1
         onProgress(nextRef.current)
