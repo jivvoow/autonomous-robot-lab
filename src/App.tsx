@@ -1,9 +1,8 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from 'react'
 import type { ExperimentData } from './benchmark/analytics'
 import type { GridCell } from './map/coordinates'
 import { listObstacles } from './map/gridMap'
-import { RobotController } from './robot/RobotController'
-import { SimulationCanvas } from './scene/SimulationCanvas'
+import type { SimulationSceneProps } from './scene/SimulationScene'
 import type { EditMode } from './simulation/types'
 import { compactTimestamp, useSimulation } from './simulation/useSimulation'
 import { downloadDriveDataset } from './ui/download'
@@ -12,6 +11,30 @@ import { TelemetryPanel } from './ui/TelemetryPanel'
 import { TopBar } from './ui/TopBar'
 import type { AppView } from './ui/views'
 
+// Three.js / React Three Fiber live in their own chunk so the UI shell renders before the 3D scene.
+// index.html preloads the chunk (see vite.config.ts) and the import starts with this module.
+// It is loaded with plain state instead of React.lazy + Suspense: React throttles revealing
+// resolved Suspense content (up to ~300 ms), which delayed the first 3D frame by ~170 ms.
+let SimulationScene: ComponentType<SimulationSceneProps> | null = null
+const simulationSceneLoaded = import('./scene/SimulationScene').then((module) => {
+  SimulationScene = module.default
+})
+
+/** True once the 3D scene module has loaded. */
+function useSimulationSceneLoaded(): boolean {
+  const [loaded, setLoaded] = useState(SimulationScene !== null)
+  useEffect(() => {
+    let mounted = true
+    simulationSceneLoaded.then(
+      () => mounted && setLoaded(true),
+      (error: unknown) => console.error('Failed to load the 3D scene', error),
+    )
+    return () => {
+      mounted = false
+    }
+  }, [])
+  return loaded
+}
 // Experiments and Analytics are separate chunks, loaded the first time they are opened.
 const ExperimentsView = lazy(() =>
   import('./ui/experiments/ExperimentsView').then((m) => ({ default: m.ExperimentsView })),
@@ -22,6 +45,7 @@ const AnalyticsView = lazy(() =>
 
 export default function App() {
   const sim = useSimulation()
+  const sceneLoaded = useSimulationSceneLoaded()
   const [mode, setMode] = useState<EditMode>('goal')
   const [view, setView] = useState<AppView>('simulation')
   // Views stay mounted after their first visit so a running experiment survives tab switches.
@@ -41,28 +65,29 @@ export default function App() {
     else sim.toggleObstacleAt(cell)
   }
 
+  const canvasProps: SimulationSceneProps['canvas'] = {
+    active: simulationActive,
+    obstacles,
+    goal: sim.goal,
+    goalReachable: sim.status !== 'unreachable',
+    path: sim.path,
+    pathProgress: sim.progress,
+    onCellClick: handleCellClick,
+  }
+  const robotProps: SimulationSceneProps['robot'] = {
+    path: sim.path,
+    poseRef: sim.poseRef,
+    tripRef: sim.tripRef,
+    paused: sim.status === 'paused',
+    onProgress: sim.reportProgress,
+    onComplete: sim.reportRouteComplete,
+    onFrame: sim.reportFrame,
+  }
+
   return (
     <main className="relative h-full w-full overflow-hidden bg-base">
       <div className="absolute inset-0" hidden={!simulationActive}>
-        <SimulationCanvas
-          active={simulationActive}
-          obstacles={obstacles}
-          goal={sim.goal}
-          goalReachable={sim.status !== 'unreachable'}
-          path={sim.path}
-          pathProgress={sim.progress}
-          onCellClick={handleCellClick}
-        >
-          <RobotController
-            path={sim.path}
-            poseRef={sim.poseRef}
-            tripRef={sim.tripRef}
-            paused={sim.status === 'paused'}
-            onProgress={sim.reportProgress}
-            onComplete={sim.reportRouteComplete}
-            onFrame={sim.reportFrame}
-          />
-        </SimulationCanvas>
+        {sceneLoaded && SimulationScene && <SimulationScene canvas={canvasProps} robot={robotProps} />}
       </div>
       <TopBar view={view} onViewChange={openView} />
       {simulationActive && (

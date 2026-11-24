@@ -17,6 +17,9 @@ const SHADOW_HALF_EXTENT = Math.max(GRID_WIDTH, GRID_DEPTH) / 2 + 1.5
 const SHADOW_MAP_SIZE = 2048
 const KEY_LIGHT_POSITION: [number, number, number] = [-4, 10, 5]
 
+/** Set once the WebGL renderer and scene exist. */
+export const SCENE_READY_MARK = 'robot-lab:scene-ready'
+
 interface SimulationCanvasProps {
   /** False while another view is shown: rendering and the simulation clock stop (frameloop 'never'). */
   active: boolean
@@ -48,6 +51,8 @@ export function SimulationCanvas({
   return (
     <Canvas
       frameloop={active ? 'always' : 'never'}
+      // User Timing mark so load performance can be measured (DevTools Performance panel, scripts).
+      onCreated={() => performance.mark(SCENE_READY_MARK)}
       shadows="percentage"
       dpr={[1, 2]}
       camera={{ fov: CAMERA_FOV, near: CAMERA_NEAR }}
