@@ -61,12 +61,12 @@ src/
 ├── index.css      # Tailwind + 디자인 토큰 (@theme)
 ├── map/           # 순수 TS: coordinates.ts(격자↔월드 좌표, GRID 20×20·0.5m), gridMap.ts(불변 장애물 지도)
 ├── pathfinding/   # 순수 TS: search.ts(공통 코어 A*/Dijkstra/WA*, 노드 수 계측), aStar.ts(findPath 래퍼), types.ts(인터페이스, Orchestrator 소유)
-├── benchmark/     # 순수 TS(Node·브라우저 공용): schema.ts(Orchestrator 소유), prng, mapGenerator, runner, stats, export, validate
+├── benchmark/     # 순수 TS(Node·브라우저 공용): schema.ts·analytics.ts(계약, Orchestrator 소유), prng, mapGenerator, runner, stats, export, records, validate, aggregate, datasetLoader, benchmark.worker + workerClient
 ├── telemetry/     # 순수 TS: schema.ts(데이터 스키마, Orchestrator 소유), recorder.ts, driveSim.ts(헤드리스 주행), export.ts, validate.ts, mapSnapshot.ts
 ├── simulation/    # motion.ts(운동학 스텝·followPath·ROBOT_LIMITS), route.ts(재탐색 규칙), useSimulation.ts(공유 상태 훅 + 수동 주행 기록), types.ts
 ├── scene/         # Canvas, 카메라(CameraRig), 그리드·피킹(FloorGrid), 장애물, 경로선(PathLine), 목적지 마커, palette.ts
 ├── robot/         # 로봇 모델(RobotPlaceholder), 이동 제어(RobotController)
-└── ui/            # 2D 오버레이: TopBar, EditToolbar(모드·일시정지·취소), TelemetryPanel(상태·텔레메트리·이벤트 로그·내보내기), download.ts
+└── ui/            # TopBar(뷰 내비게이션), EditToolbar, TelemetryPanel, download.ts, controls.tsx(공용 컨트롤), algorithms.ts(알고리즘 색·라벨 단일 출처), experiments/, analytics/(charts.tsx: SVG 차트)
 
 docs/
 ├── DATA_SCHEMA.md        # 주행·벤치마크 데이터 스키마
@@ -106,6 +106,7 @@ data/       # 커밋된 데이터셋 (수정 금지, 다시 생성만)
 - `prefers-reduced-motion`을 존중한다.
 - 시각 효과를 위해 알고리즘 동작(경로, 위치, 상태 값)을 왜곡하지 않는다.
 - **Humanize UI**: 사용자 승인 후 `.claude/skills/humanize-ui/`에 프로젝트 스킬로 설치했다 (`umitkaanusta/humanize-ui` @29f3eb9, MIT). UI 작업 시 읽고 따른다. 브리프는 **Operational console**: 기존 토큰 유지, 강조색은 상태 신호에만, 값은 mono + tabular-nums, 모션은 거의 없음(최대 120–240ms, `cubic-bezier(.2,.8,.2,1)`). 렌더 스크린샷으로 AI 티 점검(그라데이션·글로우·카드 남발·과한 라운드)을 통과해야 한다. 외부 컴포넌트 라이브러리는 추가하지 않는다.
+- 차트 색: 알고리즘 색·마커는 `src/ui/algorithms.ts` 한 곳에서 정의한다. Weighted A\*는 차트 전용 `series` 토큰을 쓴다(warn/danger는 상태 색이므로 데이터 계열에 쓰지 않는다).
 - 브레이크포인트: 전체 텔레메트리 패널은 `xl`(≥1280px)에서만 고정 표시, 그 아래는 한 줄 요약 + Details 토글(태블릿 폭에서 패널이 격자를 가리기 때문).
 
 ## 테스트 원칙
@@ -125,7 +126,7 @@ data/       # 커밋된 데이터셋 (수정 금지, 다시 생성만)
 5. **Phase 5 — 주행 데이터 수집** ✅: 데이터 스키마, 주행 이벤트·위치 기록(샘플링 주기 문서화), 수동/자동 주행 구분, 결정론적 헤드리스 주행, CSV/JSON 내보내기, 데이터 유효성 테스트
 6. **Phase 6 — 자동 실험 플랫폼** ✅: 시드 고정 지도 생성기(20×20·50×50·100×100, 장애물 밀도 5~40%), Dijkstra·Weighted A\*, 공통 탐색 인터페이스, `nodes_expanded`/`nodes_generated` 계측, `npm run bench`(Node, tsx), 워밍업·반복 측정, 데이터셋 생성
 7. **Phase 7 — 데이터 분석** ✅: Python(Pandas) EDA, 알고리즘·밀도·지도 크기별 비교, 분포·분위수·신뢰구간, 차트, 실제 결과 기반 보고서
-8. **Phase 8 — 인터랙티브 분석 대시보드**: Simulation / Experiments / Analytics 화면 분리, 실험 설정·실행(Web Worker), SVG 차트, 필터, CSV 다운로드
+8. **Phase 8 — 인터랙티브 분석 대시보드** ✅: Simulation / Experiments / Analytics 화면 분리, 실험 설정·실행(Web Worker), SVG 차트, 필터, CSV 다운로드
 9. **Phase 9 — 시각 완성도·성능**: UI 정리, 3D 렌더링 성능, 번들 분할, 애니메이션 품질, 테스트 강화, 포트폴리오 공개 준비
 10. **Phase 10 — AI·ML 확장 검토**: 강화학습 정책 vs 규칙 기반 비교 (실제 학습 전에는 AI 기능이라 주장하지 않는다)
 
@@ -133,11 +134,11 @@ data/       # 커밋된 데이터셋 (수정 금지, 다시 생성만)
 
 ## 현재 상태 · 다음 작업
 
-- **현재:** Phase 7 완료, Phase 8 시작 전 (사용자 확인 대기).
-  - `analysis/.venv/Scripts/python analysis/analyze_benchmark.py` 한 번으로 `analysis/results/`(표·summary.json)와 `analysis/figures/`(PNG 7개)를 재생성한다. 결정론적(부트스트랩 시드 20261124).
-  - `docs/BENCHMARK_RESULTS.md`의 모든 숫자는 `analysis/results/`에 있는 값이다. 결과를 바꾸려면 데이터·스크립트를 바꾸고 다시 생성한다(손으로 숫자를 고치지 않는다).
-  - 분석이 드러낸 측정 방법의 한계: 배치의 39.8%가 목표 2 ms보다 짧았다(보정 단계가 1회 시간을 과대 추정). 벤치마크 v2를 만들 때 보정 방식을 개선할 후보.
-- **다음:** Phase 8 — Simulation / Experiments / Analytics 화면 분리, Experiments에서 Web Worker로 `runBenchmark` 실행, Analytics는 커밋된 데이터셋(또는 브라우저 실험 결과)을 SVG 차트로 표시, CSV 다운로드. 화면별 lazy 로딩으로 번들 분할.
+- **현재:** Phase 8 완료, Phase 9 시작 전 (사용자 확인 대기).
+  - 뷰: Simulation(기본, 항상 마운트, 숨겨지면 frameloop 'never'), Experiments·Analytics(lazy chunk, 첫 방문 후 마운트 유지 → 실행 중인 실험이 탭 전환에도 유지).
+  - Analytics 숫자는 `summarize()`가 데이터에서 계산한다. 커밋된 데이터셋에 대해 Python `analysis/results`와 유효숫자 6자리 일치를 테스트로 고정했다(`aggregate.test.ts`).
+  - 벤치마크 배치 보정은 b8e6c18부터 "두 배씩 늘리기" 방식. 데이터셋 v1은 이전 방식(1회 탐색 보정)으로 측정됐고 그 사실은 experiment.json의 커밋으로 추적된다.
+- **다음:** Phase 9 — 시각 완성도·성능: 3D 번들(three.js, 메인 청크 약 1.2MB) 분할, 장애물 대비·로봇 디테일·웨이포인트 회전, 1280×720 하단 겹침, 실제 모바일 기기 점검, (선택) 새 보정 방식으로 데이터셋 v2.
 - **알려진 사항:** 프로덕션 번들이 단일 청크 약 1.2MB(gzip 약 320KB) — Phase 9 번들 분할 대상. 장애물 색 대비, 모바일 세로 화면의 평평한 카메라 각도, 로봇 크기, 웨이포인트마다 45° 꺾일 때의 짧은 제자리 회전은 Phase 9 시각 개선 때 재검토. R3F가 `THREE.Clock` deprecation 경고를 콘솔에 출력함(라이브러리 내부, 기능 영향 없음).
 
 ## 멀티에이전트 오케스트레이션

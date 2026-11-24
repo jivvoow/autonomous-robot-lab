@@ -1,10 +1,10 @@
 # Autonomous Robot Lab
 
 브라우저에서 3D 자율주행 로봇을 직접 탐색하고 제어하는 **인터랙티브 경로 탐색 시뮬레이션 & 관제 대시보드**입니다.
-최종적으로는 시뮬레이터에 **실험 데이터 수집, 경로 탐색 알고리즘 벤치마크, 실제 데이터 기반 분석**을 더한 *Interactive 3D Robotics Simulation & Navigation Benchmark Platform*을 목표로 합니다. (벤치마크 엔진·데이터셋·분석 보고서는 구현됨, 브라우저 분석 대시보드는 개발 전입니다.)
+최종적으로는 시뮬레이터에 **실험 데이터 수집, 경로 탐색 알고리즘 벤치마크, 실제 데이터 기반 분석**을 더한 *Interactive 3D Robotics Simulation & Navigation Benchmark Platform*을 목표로 합니다. (시뮬레이터·벤치마크 엔진·분석 보고서·분석 대시보드 구현됨)
 
-> **현재 상태: Phase 7 — 데이터 분석 완료.**
-> 목적지를 클릭하면 로봇이 A\*로 장애물을 피하는 경로를 계산해 따라가고, 주행 중 장애물이 바뀌면 경로를 다시 계산합니다. 관제 패널에서 상태·재탐색 횟수·이벤트를 확인하고, 모든 주행은 10 Hz 시뮬레이션 데이터로 기록되어 JSON/CSV로 내려받을 수 있습니다. Node 벤치마크(`npm run bench`)로 A\*·Dijkstra·Weighted A\*를 시드 고정 지도 600개에서 비교한 데이터셋을 만들고 Python으로 분석했습니다 → [벤치마크 결과 보고서](docs/BENCHMARK_RESULTS.md).
+> **현재 상태: Phase 8 — 인터랙티브 분석 대시보드 완료.**
+> 목적지를 클릭하면 로봇이 A\*로 장애물을 피하는 경로를 계산해 따라가고, 주행 중 장애물이 바뀌면 경로를 다시 계산합니다. 관제 패널에서 상태·재탐색 횟수·이벤트를 확인하고, 모든 주행은 10 Hz 시뮬레이션 데이터로 기록되어 JSON/CSV로 내려받을 수 있습니다. Node 벤치마크(`npm run bench`)로 A\*·Dijkstra·Weighted A\*를 시드 고정 지도 600개에서 비교한 데이터셋을 만들고 Python으로 분석했습니다 → [벤치마크 결과 보고서](docs/BENCHMARK_RESULTS.md). 브라우저의 **Experiments** 화면에서 직접 실험을 실행하고 **Analytics** 화면에서 결과를 차트로 탐색할 수 있습니다.
 
 ---
 
@@ -47,7 +47,8 @@ Three.js는 렌더링 엔진이며, 초기 구현은 다음 두 가지를 다룹
 | 탐색 공통 코어: A\*·Dijkstra·Weighted A\*, 확장/생성 노드 수 계측 | ✅ 구현 (단위 테스트) |
 | 시드 고정 지도 생성기, Node 벤치마크(`npm run bench`), 실험 데이터셋 v1 | ✅ 구현 ([실험 설계](docs/EXPERIMENT_DESIGN.md), [데이터](data/README.md)) |
 | Python 분석(재현 가능한 스크립트, 품질 점검 41개, 부트스트랩 CI) & 결과 보고서 | ✅ 구현 ([보고서](docs/BENCHMARK_RESULTS.md)) |
-| 브라우저 분석 대시보드 (Experiments / Analytics) | ⏳ Phase 8 |
+| Experiments 화면: 실험 조건 설정 → Web Worker 실행(진행률·취소) → 결과 파일 다운로드 | ✅ 구현 |
+| Analytics 화면: 데이터셋 v1 / 브라우저 실행 결과, 필터, SVG 차트 3종(CI·데이터 표 포함), CSV 다운로드 | ✅ 구현 (브라우저 집계 = Python 분석, 유효숫자 6자리 교차 검증) |
 
 ## 기술 스택
 
@@ -94,6 +95,8 @@ npm run dev          # http://localhost:5173
 | `Space` 또는 Pause 버튼 | 일시정지 / 재개 |
 | `Esc` 또는 Cancel 버튼 | 목적지 취소 |
 | 패널 Log 옆 `JSON` / `CSV` | 이번 세션의 주행 기록 다운로드 (CSV는 `runs.csv` + `samples.csv`) |
+| 상단 `Experiments` | 지도 크기·밀도·지도 수·알고리즘을 골라 브라우저에서 벤치마크 실행 (화면은 멈추지 않음) |
+| 상단 `Analytics` | 데이터셋 v1 또는 방금 실행한 결과를 필터·차트로 탐색, 원본 파일 다운로드 |
 
 ## 프로젝트 폴더 구조
 
@@ -113,7 +116,9 @@ src/
 │   ├── prng.ts           # 시드 고정 난수 (mulberry32)
 │   ├── mapGenerator.ts   # 균등 무작위 지도 생성
 │   ├── runner.ts         # 정확성 측정 + 시간 측정 + 헤드리스 주행
-│   ├── stats.ts, export.ts, validate.ts, schema.ts
+│   ├── aggregate.ts      # Analytics 집계 (Wilson·부트스트랩 CI)
+│   ├── benchmark.worker.ts, workerClient.ts  # 브라우저 실행
+│   ├── stats.ts, export.ts, records.ts, validate.ts, schema.ts
 ├── telemetry/            # 주행 데이터 (순수 TS)
 │   ├── schema.ts         # 데이터 스키마 v1.0.0 (docs/DATA_SCHEMA.md)
 │   ├── recorder.ts       # 런·10 Hz 샘플 기록기 (수동·자동 공용)
@@ -127,7 +132,9 @@ src/
 │   └── types.ts
 ├── scene/                # 3D 렌더링: Canvas, 카메라, 그리드·피킹, 장애물, 경로선, 목적지 마커
 ├── robot/                # 로봇 3D 모델, 이동 제어
-└── ui/                   # 2D UI 오버레이 (상단 바, 편집 툴바, 텔레메트리 패널)
+└── ui/                   # 2D UI: 상단 내비게이션, 편집 툴바, 텔레메트리 패널
+    ├── experiments/      # Experiments 화면 (Web Worker 실행)
+    └── analytics/        # Analytics 화면 + 직접 구현한 SVG 차트
 ```
 
 `*.test.ts` 파일은 대상 파일 옆에 있습니다.
@@ -193,12 +200,11 @@ src/
 - [x] Phase 5 — 주행 데이터 수집 (스키마, 주행 기록, 수동/자동 주행 구분, CSV/JSON 내보내기)
 - [x] Phase 6 — 자동 실험 플랫폼 (시드 고정 지도 생성, Dijkstra·Weighted A\*, Node 벤치마크, 데이터셋 v1)
 - [x] Phase 7 — 데이터 분석 (Python·Pandas, 알고리즘·장애물 밀도·지도 크기별 비교, 보고서)
-- [ ] Phase 8 — 인터랙티브 분석 대시보드 (Simulation / Experiments / Analytics)
+- [x] Phase 8 — 인터랙티브 분석 대시보드 (Simulation / Experiments / Analytics)
 - [ ] Phase 9 — 시각적 완성도 및 성능 (UI 정리, 렌더링 성능, 번들 분할)
 - [ ] Phase 10 — AI·ML 확장 검토
 
 ## 향후 개발 계획
 
-1. **Phase 8** — 실험 설정·실행과 분석 결과를 브라우저에서 탐색하는 화면을 추가합니다.
-2. **Phase 9** — 시각적 완성도, 렌더링 성능, 번들 크기를 개선합니다.
-3. **Phase 10** — 강화학습 등 학습 기반 정책으로의 확장을 *검토*합니다. 실제로 학습하기 전까지는 AI 기능이 있다고 표기하지 않습니다.
+1. **Phase 9** — 시각적 완성도, 렌더링 성능, 번들 크기를 개선합니다.
+2. **Phase 10** — 강화학습 등 학습 기반 정책으로의 확장을 *검토*합니다. 실제로 학습하기 전까지는 AI 기능이 있다고 표기하지 않습니다.
