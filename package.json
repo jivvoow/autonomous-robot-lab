@@ -10,7 +10,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "bench": "tsx scripts/bench.ts"
+    "bench": "tsx scripts/bench.ts",
+    "ml:data": "tsx scripts/ml-data.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

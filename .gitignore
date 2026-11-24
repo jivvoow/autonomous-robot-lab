@@ -34,3 +34,9 @@ dist-ssr
 # Python analysis environment
 analysis/.venv/
 __pycache__/
+
+# Imitation-learning training data: regenerated deterministically by npm run ml:data.
+# Only manifest.json and episodes.csv are tracked.
+data/ml/**/samples.csv
+data/ml/**/*.u8
+data/ml/**/*.f32
