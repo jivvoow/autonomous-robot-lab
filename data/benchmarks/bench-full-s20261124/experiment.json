@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0.0",
+  "map_generator_version": "uniform-random@1",
+  "started_at": "2026-11-24T09:03:06.246Z",
+  "finished_at": "2026-11-24T09:05:02.196Z",
+  "config": {
+    "experiment_id": "bench-full-s20261124",
+    "base_seed": 20261124,
+    "grid_sizes": [
+      20,
+      50,
+      100
+    ],
+    "cell_size_m": 0.5,
+    "obstacle_densities": [
+      0.05,
+      0.1,
+      0.2,
+      0.3,
+      0.4
+    ],
+    "maps_per_condition": 40,
+    "algorithms": [
+      {
+        "algorithm": "astar"
+      },
+      {
+        "algorithm": "dijkstra"
+      },
+      {
+        "algorithm": "weighted-astar",
+        "weight": 1.5
+      },
+      {
+        "algorithm": "weighted-astar",
+        "weight": 2
+      },
+      {
+        "algorithm": "weighted-astar",
+        "weight": 3
+      }
+    ],
+    "warmup_searches": 200,
+    "timing_repeats": 10,
+    "min_batch_ms": 2,
+    "max_batch_iterations": 10000,
+    "run_drives": true
+  },
+  "environment": {
+    "app_version": "0.5.0",
+    "git_commit": "b6b1a18f2ba5dce362d3cc48ec4e68d933278bbf",
+    "git_dirty": false,
+    "node_version": "v24.20.0",
+    "os": "win32 10.0.26200 x64",
+    "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+    "user_agent": null,
+    "clock": "performance.now"
+  },
+  "counts": {
+    "maps": 600,
+    "maps_failed": 0,
+    "planning_results": 3000,
+    "planning_errors": 0,
+    "timing_samples": 30000,
+    "drives": 600
+  }
+}
