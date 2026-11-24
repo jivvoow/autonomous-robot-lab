@@ -1,4 +1,5 @@
 import { Canvas } from '@react-three/fiber'
+import { RobotPlaceholder } from '../robot/RobotPlaceholder'
 import { palette } from './palette'
 
 /**
@@ -35,6 +36,7 @@ export function SimulationCanvas() {
         <meshStandardMaterial color={palette.floor} roughness={0.95} metalness={0} />
       </mesh>
 
+      <RobotPlaceholder />
     </Canvas>
   )
 }
