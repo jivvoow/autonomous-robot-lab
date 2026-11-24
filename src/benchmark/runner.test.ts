@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildDataset } from '../telemetry/export'
 import { validateDataset } from '../telemetry/validate'
-import { algorithmKey, runBenchmark, type BenchmarkProgress } from './runner'
+import { algorithmKey, calibrateBatchSize, runBenchmark, type BenchmarkProgress } from './runner'
 import type { BenchmarkConfig, PlanningRecord } from './schema'
 import { validateBenchmark } from './validate'
 
@@ -109,17 +109,17 @@ describe('runBenchmark', () => {
   })
 
   it('records timing from the injected clock only', () => {
-    // Counter clock: each timed call costs 1 ms, so calibration gives 1 ms, iterations = min_batch_ms / 1,
-    // and each batch spans 1 tick → 1 / iterations ms per search.
+    // Counter clock: every batch spans exactly 1 tick (1 ms) whatever its size, so it never reaches
+    // min_batch_ms = 4 and calibration stops at the cap (100); each search then reads 1 / 100 ms.
     for (const sample of result.timings) {
-      expect(sample.iterations).toBe(4)
-      expect(sample.time_ms_per_search).toBe(0.25)
+      expect(sample.iterations).toBe(100)
+      expect(sample.time_ms_per_search).toBe(0.01)
     }
     for (const row of result.planning) {
-      expect(row.timing_iterations).toBe(4)
+      expect(row.timing_iterations).toBe(100)
       expect(row.timing_repeats).toBe(3)
-      expect(row.planning_time_ms_median).toBe(0.25)
-      expect(row.planning_time_ms_p90).toBe(0.25)
+      expect(row.planning_time_ms_median).toBe(0.01)
+      expect(row.planning_time_ms_p90).toBe(0.01)
     }
   })
 
@@ -279,5 +279,34 @@ describe('runBenchmark edge cases', () => {
       if (row.path_length_m === null) expect(drive.planned_path_length_m).toBeNull()
       else expect(drive.planned_path_length_m).toBeCloseTo(row.path_length_m, 9)
     })
+  })
+})
+
+describe('calibrateBatchSize', () => {
+  /** Simulated work clock: each search costs `costMs`; `now` only resolves to `resolutionMs`. */
+  function simulated(costMs: number, resolutionMs: number) {
+    let t = 0
+    return {
+      now: () => Math.floor(t / resolutionMs) * resolutionMs,
+      once: () => {
+        t += costMs
+      },
+    }
+  }
+
+  it('finds a batch that reaches the target even when one search is below the clock resolution', () => {
+    // 3 µs per search, 0.1 ms clock: one search always reads 0, but 1024 searches read ≈ 3.0 ms.
+    const { now, once } = simulated(0.003, 0.1)
+    expect(calibrateBatchSize(now, once, 2, 10_000)).toBe(1024)
+  })
+
+  it('returns 1 when a single search already exceeds the target', () => {
+    const { now, once } = simulated(5, 0.1)
+    expect(calibrateBatchSize(now, once, 2, 10_000)).toBe(1)
+  })
+
+  it('stops at the cap when the target is never reached', () => {
+    const { now, once } = simulated(0, 0.1)
+    expect(calibrateBatchSize(now, once, 2, 300)).toBe(300)
   })
 })

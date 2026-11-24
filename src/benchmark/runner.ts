@@ -20,15 +20,12 @@ import { mean, median, min, quantile } from './stats'
  * 1. Dijkstra reference search (untimed) → `reachable` and `reference_cost`.
  * 2. Correctness pass per algorithm (untimed, one search) → path/cost/stats fields.
  *    A throw is a program error: termination 'error', nulls, not timed; the run continues.
- * 3. Timing pass per algorithm, in a seeded-shuffled order: calibrate the batch size, then
- *    `timing_repeats` batches of back-to-back searches. Every batch is kept as a TimingSample.
+ * 3. Timing pass per algorithm, in a seeded-shuffled order: calibrate the batch size by doubling
+ *    it until one batch lasts at least `min_batch_ms`, then time `timing_repeats` batches of that
+ *    size. Every batch is kept as a TimingSample.
  * 4. Optional deterministic headless drive (A*, same kinematics as the 3D view).
  */
 
-/** Calibration: single searches timed to estimate the batch size. */
-const CALIBRATION_SEARCHES = 5
-/** Floor for a calibrated single-search time, so a 0 ms reading can't divide by zero (ms). */
-const MIN_CALIBRATED_MS = 1e-6
 const TIMING_P = 0.9
 /** Fixed warmup map, generated from the base seed. */
 const WARMUP_MAP_SIZE = 50
@@ -382,10 +379,7 @@ function timingPass(
     const options = searchOptions(entry.algorithm)
     const once = () => consume(search(map, start, goal, options))
 
-    const calibration: number[] = []
-    for (let i = 0; i < CALIBRATION_SEARCHES; i++) calibration.push(elapsed(now, once))
-    const single = Math.max(median(calibration), MIN_CALIBRATED_MS)
-    const iterations = Math.min(Math.max(Math.ceil(config.min_batch_ms / single), 1), config.max_batch_iterations)
+    const iterations = calibrateBatchSize(now, once, config.min_batch_ms, config.max_batch_iterations)
 
     const perSearch: number[] = []
     for (let repeat = 0; repeat < config.timing_repeats; repeat++) {
@@ -413,5 +407,22 @@ function timingPass(
       planning_time_ms_min: min(perSearch),
       planning_time_ms_p90: quantile(perSearch, TIMING_P),
     }
+  }
+}
+
+/**
+ * Smallest power-of-two batch size (capped at `maxIterations`) whose batch took at least
+ * `minBatchMs`. Timing whole batches instead of single searches keeps the estimate valid when
+ * the clock is coarser than one search (browser timers are ~0.1 ms; a 20×20 A* is microseconds),
+ * which with single-search calibration read as 0 and pushed every batch to the cap.
+ */
+export function calibrateBatchSize(now: () => number, once: () => void, minBatchMs: number, maxIterations: number): number {
+  let size = 1
+  for (;;) {
+    const batchMs = elapsed(now, () => {
+      for (let k = 0; k < size; k++) once()
+    })
+    if (batchMs >= minBatchMs || size >= maxIterations) return size
+    size = Math.min(size * 2, maxIterations)
   }
 }
