@@ -1,0 +1,689 @@
+{
+  "dataset_id": "ml-v1",
+  "quick": false,
+  "ml_schema_version": "1.0.0",
+  "feature_version": "local-window-11@1",
+  "window_size": 11,
+  "window_cells": 121,
+  "goal_features": 6,
+  "goal_distance_clip": 32,
+  "actions": [
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N",
+    "NE"
+  ],
+  "symmetries": [
+    "id",
+    "rot90",
+    "rot180",
+    "rot270",
+    "flipH",
+    "flipV",
+    "transpose",
+    "antiTranspose"
+  ],
+  "map_generator_version": "uniform-random@1",
+  "cell_size_m": 0.5,
+  "binary_layout": {
+    "windows.u8": "uint8, N rows × 121 (row-major 11×11, 1 = blocked)",
+    "goal.f32": "float32 little-endian, N rows × 6"
+  },
+  "split_configs": [
+    {
+      "split": "train",
+      "base_seed": 100001,
+      "grid_sizes": [
+        20,
+        50
+      ],
+      "obstacle_densities": [
+        0.05,
+        0.1,
+        0.2,
+        0.3
+      ],
+      "maps_per_condition": 375,
+      "augment": true
+    },
+    {
+      "split": "val",
+      "base_seed": 200002,
+      "grid_sizes": [
+        20,
+        50
+      ],
+      "obstacle_densities": [
+        0.05,
+        0.1,
+        0.2,
+        0.3
+      ],
+      "maps_per_condition": 63,
+      "augment": false
+    },
+    {
+      "split": "test",
+      "base_seed": 300003,
+      "grid_sizes": [
+        20,
+        50
+      ],
+      "obstacle_densities": [
+        0.05,
+        0.1,
+        0.2,
+        0.3
+      ],
+      "maps_per_condition": 63,
+      "augment": false
+    },
+    {
+      "split": "test_ood",
+      "base_seed": 400004,
+      "grid_sizes": [
+        100
+      ],
+      "obstacle_densities": [
+        0.1,
+        0.2,
+        0.3
+      ],
+      "maps_per_condition": 50,
+      "augment": false
+    },
+    {
+      "split": "test_ood",
+      "base_seed": 400005,
+      "grid_sizes": [
+        20,
+        50
+      ],
+      "obstacle_densities": [
+        0.4
+      ],
+      "maps_per_condition": 75,
+      "augment": false
+    }
+  ],
+  "benchmark_v1_maps": {
+    "file": "data/benchmarks/bench-full-s20261124/maps.csv",
+    "map_ids": 600
+  },
+  "environment": {
+    "app_version": "0.9.0",
+    "git_commit": "6c369fed40e73f0559ba774823f903a8e606147b",
+    "git_dirty": true,
+    "node_version": "v24.20.0",
+    "os": "win32 10.0.26200 x64",
+    "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz"
+  },
+  "started_at": "2026-11-24T11:08:19.248Z",
+  "finished_at": "2026-11-24T11:08:51.504Z",
+  "timings_ms": {
+    "generation": 10008,
+    "leakage": 13267,
+    "verification": 7737
+  },
+  "counts": {
+    "train": {
+      "maps": 3000,
+      "failed": 0,
+      "reachable": 2923,
+      "unreachable": 77,
+      "states": 55680,
+      "samples": 445440
+    },
+    "val": {
+      "maps": 504,
+      "failed": 0,
+      "reachable": 490,
+      "unreachable": 14,
+      "states": 9470,
+      "samples": 9470
+    },
+    "test": {
+      "maps": 504,
+      "failed": 0,
+      "reachable": 488,
+      "unreachable": 16,
+      "states": 9163,
+      "samples": 9163
+    },
+    "test_ood": {
+      "maps": 300,
+      "failed": 0,
+      "reachable": 201,
+      "unreachable": 99,
+      "states": 9549,
+      "samples": 9549
+    }
+  },
+  "files": {
+    "train": {
+      "samples.csv": {
+        "bytes": 31823913,
+        "sha256": "a22481e85cbca0857d2b58691e3ebaf042fcbbb296c5f965327afe79fdd41702"
+      },
+      "windows.u8": {
+        "bytes": 53898240,
+        "sha256": "38a769aeac4f600ff7655a787c2d321e6d8e3ed6cb22f7eb5ea2e3e59508372b"
+      },
+      "goal.f32": {
+        "bytes": 10690560,
+        "sha256": "b623c0ec14a5a6985e1d3f1ae87ecdd01bef4b12ec3cb8dea45d96ac9bdf1d24"
+      },
+      "episodes.csv": {
+        "bytes": 222401,
+        "sha256": "71116abaf436e92d6c4d37256deb5f174af39822229f446649a0dab83ff81937"
+      }
+    },
+    "val": {
+      "samples.csv": {
+        "bytes": 660389,
+        "sha256": "c1556cc08073942c67495a0b0b34b767d2343b5ccaefd8699790440a8edd2bf4"
+      },
+      "windows.u8": {
+        "bytes": 1145870,
+        "sha256": "d580bc48fbd98c5300b4598cccc38acabd119ac609f77190b28335c6213528f6"
+      },
+      "goal.f32": {
+        "bytes": 227280,
+        "sha256": "ba828e14ab672254a9cee24158144f7d7ef9ded90759fc1654ad8a706def9ef7"
+      },
+      "episodes.csv": {
+        "bytes": 36536,
+        "sha256": "3dde683bc2b1629c97ddc5e3e04a8038d92b7a1c4bd371bd3cd1fdf85c8e11fb"
+      }
+    },
+    "test": {
+      "samples.csv": {
+        "bytes": 647585,
+        "sha256": "d919b5bb7d66dd4fd8990126c75d7e0a3e010dea95fc50b7396b1b8a2f51b48d"
+      },
+      "windows.u8": {
+        "bytes": 1108723,
+        "sha256": "0ece1a0f97120bbf542e2644f13b2e59ae0901e9fbbded6b7c3cc50ed58ca812"
+      },
+      "goal.f32": {
+        "bytes": 219912,
+        "sha256": "a1b43b90551ed447f23b31748881ffb3bc43c149200b4e4a4aac4f9d1115b773"
+      },
+      "episodes.csv": {
+        "bytes": 36793,
+        "sha256": "2e7990a6c153d60fb9288911102e2e4f205461c38dd3784c6b7faf6a46201656"
+      }
+    },
+    "test_ood": {
+      "samples.csv": {
+        "bytes": 744439,
+        "sha256": "42937bf1d42540eb50a9db884643b9c16a096985a5ec51d3e2d20c935af702a4"
+      },
+      "windows.u8": {
+        "bytes": 1155429,
+        "sha256": "517b637a707cd3d795afdf8a2fddff551efd33c685ad03571d630a160f4eef94"
+      },
+      "goal.f32": {
+        "bytes": 229176,
+        "sha256": "bb10377d842d7ea813aa56f935b2aa8ef21c484faeaeb2d64eae8f0da2efb9ab"
+      },
+      "episodes.csv": {
+        "bytes": 22012,
+        "sha256": "b16bdfc31d05c22fef0c2b129f18057e1d19c0bb86570cef3923d90e07fe4acc"
+      }
+    }
+  },
+  "leakage": {
+    "map_id_overlap": [
+      {
+        "a": "train",
+        "b": "val",
+        "shared": 0,
+        "examples": []
+      },
+      {
+        "a": "train",
+        "b": "test",
+        "shared": 0,
+        "examples": []
+      },
+      {
+        "a": "train",
+        "b": "test_ood",
+        "shared": 0,
+        "examples": []
+      },
+      {
+        "a": "val",
+        "b": "test",
+        "shared": 0,
+        "examples": []
+      },
+      {
+        "a": "val",
+        "b": "test_ood",
+        "shared": 0,
+        "examples": []
+      },
+      {
+        "a": "test",
+        "b": "test_ood",
+        "shared": 0,
+        "examples": []
+      },
+      {
+        "a": "train",
+        "b": "bench-v1",
+        "shared": 0,
+        "examples": []
+      },
+      {
+        "a": "val",
+        "b": "bench-v1",
+        "shared": 0,
+        "examples": []
+      },
+      {
+        "a": "test",
+        "b": "bench-v1",
+        "shared": 0,
+        "examples": []
+      },
+      {
+        "a": "test_ood",
+        "b": "bench-v1",
+        "shared": 0,
+        "examples": []
+      }
+    ],
+    "split_duplicates": [
+      {
+        "split": "train",
+        "maps": 3000,
+        "unique_map_ids": 3000,
+        "duplicate_maps": 0
+      },
+      {
+        "split": "val",
+        "maps": 504,
+        "unique_map_ids": 504,
+        "duplicate_maps": 0
+      },
+      {
+        "split": "test",
+        "maps": 504,
+        "unique_map_ids": 504,
+        "duplicate_maps": 0
+      },
+      {
+        "split": "test_ood",
+        "maps": 300,
+        "unique_map_ids": 300,
+        "duplicate_maps": 0
+      }
+    ],
+    "hamming": [
+      {
+        "a": "train",
+        "b": "train",
+        "grid_size": 20,
+        "pairs": 1124250,
+        "min_distance": 28,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 24,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "train",
+        "b": "train",
+        "grid_size": 50,
+        "pairs": 1124250,
+        "min_distance": 212,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 212,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "train",
+        "b": "val",
+        "grid_size": 20,
+        "pairs": 378000,
+        "min_distance": 28,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 26,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "train",
+        "b": "val",
+        "grid_size": 50,
+        "pairs": 378000,
+        "min_distance": 216,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 212,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "train",
+        "b": "test",
+        "grid_size": 20,
+        "pairs": 378000,
+        "min_distance": 28,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 24,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "train",
+        "b": "test",
+        "grid_size": 50,
+        "pairs": 378000,
+        "min_distance": 218,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 210,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "train",
+        "b": "test_ood",
+        "grid_size": 20,
+        "pairs": 112500,
+        "min_distance": 144,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 136,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "train",
+        "b": "test_ood",
+        "grid_size": 50,
+        "pairs": 112500,
+        "min_distance": 979,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 973,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "val",
+        "b": "val",
+        "grid_size": 20,
+        "pairs": 31626,
+        "min_distance": 30,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 28,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "val",
+        "b": "val",
+        "grid_size": 50,
+        "pairs": 31626,
+        "min_distance": 214,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 214,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "val",
+        "b": "test",
+        "grid_size": 20,
+        "pairs": 63504,
+        "min_distance": 30,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 28,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "val",
+        "b": "test",
+        "grid_size": 50,
+        "pairs": 63504,
+        "min_distance": 218,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 216,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "val",
+        "b": "test_ood",
+        "grid_size": 20,
+        "pairs": 18900,
+        "min_distance": 146,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 142,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "val",
+        "b": "test_ood",
+        "grid_size": 50,
+        "pairs": 18900,
+        "min_distance": 985,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 979,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "test",
+        "b": "test",
+        "grid_size": 20,
+        "pairs": 31626,
+        "min_distance": 28,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 28,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "test",
+        "b": "test",
+        "grid_size": 50,
+        "pairs": 31626,
+        "min_distance": 220,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 216,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "test",
+        "b": "test_ood",
+        "grid_size": 20,
+        "pairs": 18900,
+        "min_distance": 146,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 142,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "test",
+        "b": "test_ood",
+        "grid_size": 50,
+        "pairs": 18900,
+        "min_distance": 987,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 985,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "test_ood",
+        "b": "test_ood",
+        "grid_size": 20,
+        "pairs": 2775,
+        "min_distance": 156,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 152,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "test_ood",
+        "b": "test_ood",
+        "grid_size": 50,
+        "pairs": 2775,
+        "min_distance": 1130,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 1112,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      },
+      {
+        "a": "test_ood",
+        "b": "test_ood",
+        "grid_size": 100,
+        "pairs": 11175,
+        "min_distance": 1742,
+        "pairs_within_near_duplicate": 0,
+        "min_distance_any_symmetry": 1736,
+        "pairs_within_near_duplicate_any_symmetry": 0
+      }
+    ],
+    "train_unique_observations": 445408,
+    "sample_overlap": [
+      {
+        "split": "val",
+        "samples": 9470,
+        "in_train": 3,
+        "share": 0.00031678986272439284
+      },
+      {
+        "split": "test",
+        "samples": 9163,
+        "in_train": 0,
+        "share": 0
+      },
+      {
+        "split": "test_ood",
+        "samples": 9549,
+        "in_train": 0,
+        "share": 0
+      }
+    ],
+    "balance": [
+      {
+        "split": "train",
+        "scope": "raw",
+        "samples": 55680,
+        "action_counts": {
+          "E": 9984,
+          "SE": 4452,
+          "S": 9776,
+          "SW": 4450,
+          "W": 9562,
+          "NW": 3967,
+          "N": 9500,
+          "NE": 3989
+        },
+        "orthogonal_share": 0.6972341954022988,
+        "diagonal_share": 0.30276580459770114,
+        "mean_optimal_actions": 1.2534482758620689,
+        "multi_optimal_share": 0.24128951149425287,
+        "mean_valid_actions": 5.89854525862069,
+        "all_valid_share": 0.2874640804597701
+      },
+      {
+        "split": "train",
+        "scope": "augmented",
+        "samples": 445440,
+        "action_counts": {
+          "E": 77644,
+          "SE": 33716,
+          "S": 77644,
+          "SW": 33716,
+          "W": 77644,
+          "NW": 33716,
+          "N": 77644,
+          "NE": 33716
+        },
+        "orthogonal_share": 0.6972341954022988,
+        "diagonal_share": 0.30276580459770114,
+        "mean_optimal_actions": 1.2534482758620689,
+        "multi_optimal_share": 0.24128951149425287,
+        "mean_valid_actions": 5.89854525862069,
+        "all_valid_share": 0.2874640804597701
+      },
+      {
+        "split": "val",
+        "scope": "raw",
+        "samples": 9470,
+        "action_counts": {
+          "E": 1604,
+          "SE": 717,
+          "S": 1785,
+          "SW": 831,
+          "W": 1714,
+          "NW": 562,
+          "N": 1485,
+          "NE": 772
+        },
+        "orthogonal_share": 0.6956705385427666,
+        "diagonal_share": 0.3043294614572334,
+        "mean_optimal_actions": 1.2665258711721226,
+        "multi_optimal_share": 0.25269271383315733,
+        "mean_valid_actions": 5.885005279831045,
+        "all_valid_share": 0.28585005279831044
+      },
+      {
+        "split": "test",
+        "scope": "raw",
+        "samples": 9163,
+        "action_counts": {
+          "E": 1527,
+          "SE": 755,
+          "S": 1651,
+          "SW": 678,
+          "W": 1319,
+          "NW": 757,
+          "N": 1732,
+          "NE": 744
+        },
+        "orthogonal_share": 0.6797991924042345,
+        "diagonal_share": 0.3202008075957656,
+        "mean_optimal_actions": 1.2707628505947834,
+        "multi_optimal_share": 0.2589763177998472,
+        "mean_valid_actions": 5.8920659172760015,
+        "all_valid_share": 0.2922623594892502
+      },
+      {
+        "split": "test_ood",
+        "scope": "raw",
+        "samples": 9549,
+        "action_counts": {
+          "E": 1630,
+          "SE": 584,
+          "S": 1682,
+          "SW": 650,
+          "W": 1915,
+          "NW": 755,
+          "N": 1758,
+          "NE": 575
+        },
+        "orthogonal_share": 0.7314902083987852,
+        "diagonal_share": 0.2685097916012148,
+        "mean_optimal_actions": 1.211331029427165,
+        "multi_optimal_share": 0.20211540475442455,
+        "mean_valid_actions": 5.359932977275108,
+        "all_valid_share": 0.17499214577442665
+      }
+    ],
+    "hard_failures": []
+  },
+  "verification": {
+    "train": {
+      "rows_checked": 1000,
+      "issues": []
+    },
+    "val": {
+      "rows_checked": 1000,
+      "issues": []
+    },
+    "test": {
+      "rows_checked": 1000,
+      "issues": []
+    },
+    "test_ood": {
+      "rows_checked": 1000,
+      "issues": []
+    }
+  }
+}
