@@ -12,7 +12,7 @@ export function TopBar() {
         </h1>
       </div>
       <p className="hidden font-mono text-[11px] tracking-[0.15em] text-subtle uppercase sm:block">
-        v0.6 · Simulation
+        v0.7 · Simulation
       </p>
     </header>
   )
