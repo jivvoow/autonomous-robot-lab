@@ -201,7 +201,7 @@ export function TelemetryPanel({
   return (
     <aside
       aria-label="Robot telemetry"
-      className="pointer-events-none absolute inset-x-4 top-12 xl:inset-x-auto xl:top-[72px] xl:right-8 xl:w-[280px]"
+      className="pointer-events-none absolute inset-x-4 top-16 xl:inset-x-auto xl:top-[72px] xl:right-8 xl:w-[280px]"
     >
       <div className="rounded-md border border-line bg-surface/85 backdrop-blur-sm">
         {/* Mobile summary line */}
