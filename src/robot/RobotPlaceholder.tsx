@@ -11,6 +11,8 @@ import { palette } from '../scene/palette'
 const BODY = { width: 0.56, height: 0.2, length: 0.72, clearance: 0.07 }
 const WHEEL = { radius: 0.11, width: 0.06 }
 const LIDAR_SPIN_SPEED = 2.4 // rad/s
+// The model is authored at ~0.7 m across; scaled so its footprint (~0.42 x 0.43 m) fits one 0.5 m grid cell.
+const MODEL_SCALE = 0.6
 
 const bodyCenterY = BODY.clearance + BODY.height / 2
 const bodyTopY = BODY.clearance + BODY.height
@@ -29,7 +31,7 @@ export function RobotPlaceholder() {
   })
 
   return (
-    <group>
+    <group scale={MODEL_SCALE}>
       {/* Chassis */}
       <mesh position-y={bodyCenterY} castShadow receiveShadow>
         <boxGeometry args={[BODY.width, BODY.height, BODY.length]} />
