@@ -214,7 +214,7 @@ src/
 - [x] Phase 7 — 데이터 분석 (Python·Pandas, 알고리즘·장애물 밀도·지도 크기별 비교, 보고서)
 - [x] Phase 8 — 인터랙티브 분석 대시보드 (Simulation / Experiments / Analytics)
 - [x] Phase 9 — 시각적 완성도 및 성능 (UI 정리, 렌더링 성능, 번들 분할)
-- [ ] Phase 10 — AI·ML 확장 검토
+- [ ] Phase 10 — AI·ML 확장: A\* 모방학습 주행 정책 (설계 완료: [ML_DESIGN.md](docs/ML_DESIGN.md), 학습·평가는 진행 전)
 
 ## 향후 개발 계획
 
