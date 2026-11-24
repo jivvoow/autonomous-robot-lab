@@ -2,11 +2,14 @@ import { useEffect, useId, useState, type ReactNode } from 'react'
 import { cellToWorld, GRID, worldToCell, type GridCell } from '../map/coordinates'
 import type { DriveStatus, SimEvent } from '../simulation/types'
 import { pathLength, type Simulation } from '../simulation/useSimulation'
+import type { ExportFormat } from './download'
 
 type TelemetryPanelProps = Pick<
   Simulation,
-  'status' | 'goal' | 'path' | 'progress' | 'events' | 'replanCount' | 'poseRef' | 'tripRef'
->
+  'status' | 'goal' | 'path' | 'progress' | 'events' | 'replanCount' | 'runCount' | 'poseRef' | 'tripRef'
+> & {
+  onExport: (format: ExportFormat) => void
+}
 
 /** The pose and trip refs mutate every frame without rendering; the panel samples them at this rate. */
 const POLL_INTERVAL_MS = 100
@@ -137,6 +140,25 @@ function SectionTitle({ children }: { children: ReactNode }) {
   return <h2 className={`${LABEL} mb-1 text-[10px] text-subtle`}>{children}</h2>
 }
 
+/** Download of the recorded drive data (simulation data, see docs/DATA_SCHEMA.md). */
+function ExportControls({ runCount, onExport }: { runCount: number; onExport: (format: ExportFormat) => void }) {
+  const disabled = runCount === 0
+  const button = `${LABEL} pointer-events-auto rounded px-1.5 py-0.5 text-[10px] text-muted transition-colors duration-150 ease-[cubic-bezier(.2,.8,.2,1)] hover:text-fg focus-visible:outline-1 focus-visible:outline-accent disabled:pointer-events-none disabled:text-subtle motion-reduce:transition-none`
+  return (
+    <div className="flex items-center gap-0.5" role="group" aria-label="Export recorded drives">
+      <span className={`${LABEL} mr-1 text-[10px] text-subtle`}>
+        {runCount} {runCount === 1 ? 'run' : 'runs'}
+      </span>
+      <button type="button" className={button} disabled={disabled} onClick={() => onExport('json')} title="Download all runs and 10 Hz samples as JSON">
+        JSON
+      </button>
+      <button type="button" className={button} disabled={disabled} onClick={() => onExport('csv')} title="Download runs.csv and samples.csv">
+        CSV
+      </button>
+    </div>
+  )
+}
+
 function StatusValue({ status }: { status: DriveStatus }) {
   return (
     <span className="inline-flex items-center gap-2">
@@ -158,8 +180,10 @@ export function TelemetryPanel({
   progress,
   events,
   replanCount,
+  runCount,
   poseRef,
   tripRef,
+  onExport,
 }: TelemetryPanelProps) {
   const sample = useSample({ poseRef, tripRef })
   const [open, setOpen] = useState(false)
@@ -273,7 +297,10 @@ export function TelemetryPanel({
           </section>
 
           <section className="mt-3 border-t border-line pt-2.5">
-            <SectionTitle>Log</SectionTitle>
+            <div className="flex items-baseline justify-between">
+              <SectionTitle>Log</SectionTitle>
+              <ExportControls runCount={runCount} onExport={onExport} />
+            </div>
             {events.length === 0 ? (
               <p className="font-mono text-[11px] text-muted">No events yet. Set a goal on the grid.</p>
             ) : (

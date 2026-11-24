@@ -12,7 +12,7 @@ export function TopBar() {
         </h1>
       </div>
       <p className="hidden font-mono text-[11px] tracking-[0.15em] text-subtle uppercase sm:block">
-        v0.4 · Control dashboard
+        v0.5 · Drive telemetry
       </p>
     </header>
   )

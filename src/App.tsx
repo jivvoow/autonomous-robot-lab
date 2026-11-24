@@ -4,7 +4,8 @@ import { listObstacles } from './map/gridMap'
 import { RobotController } from './robot/RobotController'
 import { SimulationCanvas } from './scene/SimulationCanvas'
 import type { EditMode } from './simulation/types'
-import { useSimulation } from './simulation/useSimulation'
+import { compactTimestamp, useSimulation } from './simulation/useSimulation'
+import { downloadDriveDataset } from './ui/download'
 import { EditToolbar } from './ui/EditToolbar'
 import { TelemetryPanel } from './ui/TelemetryPanel'
 import { TopBar } from './ui/TopBar'
@@ -38,6 +39,7 @@ export default function App() {
             paused={sim.status === 'paused'}
             onProgress={sim.reportProgress}
             onComplete={sim.reportRouteComplete}
+            onFrame={sim.reportFrame}
           />
         </SimulationCanvas>
       </div>
@@ -49,6 +51,8 @@ export default function App() {
         progress={sim.progress}
         events={sim.events}
         replanCount={sim.replanCount}
+        runCount={sim.runCount}
+        onExport={(format) => downloadDriveDataset(sim.exportDataset(), format, compactTimestamp(new Date()))}
         poseRef={sim.poseRef}
         tripRef={sim.tripRef}
       />

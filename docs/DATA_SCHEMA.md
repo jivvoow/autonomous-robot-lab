@@ -41,7 +41,7 @@ Autonomous Robot Lab의 주행 데이터 형식입니다. 타입 정의의 단�
 | `start_x`, `start_z` | number | 런 시작 시 실제 로봇 위치 (m). 이동 중 새 목적지를 정하면 칸 중심이 아닐 수 있음 |
 | `goal_col`, `goal_row` | int | 목적지 칸 |
 | `planned_path_length_m` | number \| null | **첫 계획** 경로 길이 (m). 목적지 지정 시 경로가 없었으면 null |
-| `last_planned_path_length_m` | number \| null | 종료 시점에 유효한 마지막 계획의 길이. 마지막 재탐색이 경로를 못 찾았으면 null |
+| `last_planned_path_length_m` | number \| null | 종료 시점에 유효한 마지막 계획의 길이. 재탐색 계획은 **재탐색 출발 칸(로봇이 향하던 웨이포인트)부터 목적지까지**의 길이이며, 이미 주행한 거리는 포함하지 않습니다. 재탐색이 없으면 `planned_path_length_m`과 같고, 마지막 재탐색이 경로를 못 찾았으면 null |
 | `total_distance_m` | number | **실제로 이동한 거리** (스텝별 위치 변화의 합) |
 | `travel_time_s` | number | 주행 시간: 로봇이 실제로 이동하거나 회전한 스텝의 시뮬레이션 시간 합 |
 | `paused_time_s` | number | 일시정지 상태로 흐른 시뮬레이션 시간. `auto`는 항상 0 |
@@ -83,7 +83,7 @@ Autonomous Robot Lab의 주행 데이터 형식입니다. 타입 정의의 단�
 | `heading_rad` | number | Y축 회전각 (rad, 0 = +Z, π/2 = +X, 범위 (-π, π]) |
 | `linear_speed_mps` | number | 직전 샘플 이후 평균 속도 = Δ`cumulative_distance_m` / Δ시간. 첫 샘플은 0 |
 | `cumulative_distance_m` | number | 런 시작부터 이동한 거리 |
-| `current_waypoint` | int \| null | 현재 계획 경로에서 향하고 있는 웨이포인트 인덱스. 계획이 없으면 null |
+| `current_waypoint` | int \| null | 현재 계획 경로에서 향하고 있는 웨이포인트 인덱스. 계획이 없거나(경로 없음) 경로를 끝까지 간 뒤에는 null |
 | `replan_count` | int | 이 시점까지의 재탐색 횟수 |
 | `robot_status` | DriveStatus | 이 시점의 로봇 상태 |
 
@@ -102,6 +102,15 @@ Autonomous Robot Lab의 주행 데이터 형식입니다. 타입 정의의 단�
 
 - `environment`는 데이터를 만든 환경입니다. 브라우저 내보내기는 `user_agent`를, Node 실행기(Phase 6)는 `node_version`·`os`·`git_commit`을 채웁니다. 해당 없는 값은 null입니다.
 - CSV 내보내기는 `runs.csv`와 `samples.csv` 두 파일이며, 열 순서는 `DRIVE_RUN_COLUMNS` / `DRIVE_SAMPLE_COLUMNS`를 따릅니다. null은 빈 칸, 불리언은 `true`/`false`입니다. 지도 장애물 목록은 JSON에만 있습니다.
+
+## 기록·검증 규칙
+
+- **마지막 샘플:** 런 종료 시점이 직전 샘플과 같은 시각이면 새로 추가하지 않고 그 샘플을 최종 상태로 교체합니다. 따라서 마지막 샘플의 `cumulative_distance_m`은 항상 런의 `total_distance_m`과 같습니다.
+- **시각:** `elapsed_time_ms`는 누적된 실제 시뮬레이션 시계 값을 그대로 저장합니다(예: 1/60 s 6스텝 = `99.99999999999999`). 샘플 경계 비교에는 1e-6 ms 허용 오차를 씁니다.
+- **잘못된 입력:** 유한하지 않은 위치·거리·시간, 음수 `dt`는 기록하지 않고 예외를 던집니다. CSV/JSON 내보내기도 유한하지 않은 숫자를 만나면 예외를 던집니다(조용히 null로 바꾸지 않음).
+- **자동 주행의 입력 오류:** 격자 밖 출발점·목적지, 양수가 아닌 `dt`·시간 예산은 `end_reason = error`로 기록합니다. 격자 안에서 경로가 없는 경우만 `no_path`입니다.
+- **유효성 검사(`validateDataset`):** 스키마 버전, `run_id` 중복, 샘플–런 연결, 샘플 수, 시간·누적 거리·재탐색 횟수의 단조 증가, 격자 범위, 속도 ≤ 1.2 m/s, 첫 샘플(0 ms·0 m), 도착 ⇔ `arrived`, 도착 런의 최종 위치 = 목적지 칸 중심, 마지막 샘플 거리 = `total_distance_m`, `travel_time_s + paused_time_s ≤ elapsed_time_s`, 자동 주행 규칙(일시정지 0, `started_at` null), `error_message` ⇔ `error`, `map_id`·장애물 수 일치를 검사합니다. 샘플 상한에 걸린 런은 최종 상태 관련 검사를 건너뜁니다.
+- `sample_interval_ms`는 항상 `SAMPLE_INTERVAL_MS`(100)로 기록됩니다. 앱 안에서 다른 주기를 쓰는 기록기는 없습니다.
 
 ## `map_id`
 

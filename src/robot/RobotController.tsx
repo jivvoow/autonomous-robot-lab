@@ -48,25 +48,30 @@ export function RobotController({
       nextRef.current = 0
     }
 
+    let reachedWaypoint = false
     if (path && !paused) {
       const step = followPath(GRID, path, { pose: poseRef.current, next: nextRef.current }, ROBOT_LIMITS, dt)
       poseRef.current = step.state.pose
       nextRef.current = step.state.next
+      reachedWaypoint = step.reachedWaypoint
       // Drive time counts only frames where the robot actually moved or turned.
       if (step.active) {
         tripRef.current.distance += step.moved
         tripRef.current.elapsed += dt
-      }
-      if (step.reachedWaypoint) {
-        onProgress(nextRef.current)
-        if (nextRef.current === path.length) onComplete()
       }
     }
 
     const pose = poseRef.current
     group.position.set(pose.x, 0, pose.z)
     group.rotation.y = pose.heading
+    // Report the frame before waypoint/arrival callbacks so anything they record
+    // (e.g. the end of a run) already includes this frame's time step.
     onFrame?.(dt)
+
+    if (path && reachedWaypoint) {
+      onProgress(nextRef.current)
+      if (nextRef.current === path.length) onComplete()
+    }
   })
 
   return (
