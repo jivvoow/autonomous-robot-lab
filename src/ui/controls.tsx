@@ -2,10 +2,12 @@ import type { ReactNode } from 'react'
 
 /*
  * Small shared primitives for the full-page views (Experiments, Analytics) and the top bar.
- * Same vocabulary as the simulation toolbar: mono uppercase labels, line borders, elevated = selected.
+ * Same vocabulary as the simulation toolbar: sans labels in sentence case, mono only for data values,
+ * line borders, elevated = selected.
  */
 
-export const LABEL = 'font-mono text-[11px] tracking-[0.15em] uppercase'
+/** Control and label text: 12 px sans, medium weight. Colour is set per use. */
+export const LABEL = 'font-sans text-xs font-medium'
 
 const EASE = 'transition-colors duration-150 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none'
 
@@ -14,7 +16,7 @@ export const FOCUS = 'focus-visible:outline-1 focus-visible:outline-offset-1 foc
 /** Text-only button used for secondary actions (downloads, table toggles). */
 export const QUIET_BUTTON = `${LABEL} inline-flex min-h-8 items-center gap-1.5 rounded px-2 text-muted ${EASE} ${FOCUS} enabled:hover:text-fg hover:text-fg disabled:cursor-not-allowed disabled:text-subtle`
 
-/** Download link or button showing a literal file name (no uppercase: names are case-sensitive). */
+/** Download link or button showing a literal file name, so mono like other data. */
 export const FILE_BUTTON = `inline-flex min-h-8 items-center rounded px-2 font-mono text-[11px] text-muted underline decoration-line underline-offset-2 ${EASE} ${FOCUS} hover:text-fg hover:decoration-muted`
 
 /** Bordered button for the one primary action of a section. */
@@ -74,7 +76,10 @@ export function Segmented<T extends string>({
   )
 }
 
-/** Multi-choice toggle rendered as a real checkbox, so forms and screen readers get native semantics. */
+/**
+ * Multi-choice toggle rendered as a real checkbox, so forms and screen readers get native semantics.
+ * Text is mono because chips mostly hold values (20×20, 10%); wrap names in `font-sans`.
+ */
 export function Chip({
   checked,
   onChange,
@@ -125,7 +130,7 @@ export function Chip({
 /** Small section heading in the telemetry-panel style. */
 export function SectionLabel({ children, id }: { children: ReactNode; id?: string }) {
   return (
-    <h2 id={id} className={`${LABEL} text-[10px] text-subtle`}>
+    <h2 id={id} className="text-xs font-semibold text-fg">
       {children}
     </h2>
   )

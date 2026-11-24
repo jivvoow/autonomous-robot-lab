@@ -19,8 +19,10 @@ import { FOCUS, QUIET_BUTTON } from '../controls'
 
 const FALLBACK_WIDTH = 640
 const TICK_TEXT = 'fill-muted font-mono text-[11px] tabular-nums'
-/** Sample-size line under each category: one step quieter than the tick label, but not smaller than 10 px. */
-const N_TEXT = 'fill-subtle font-mono text-[10px] tabular-nums'
+/** Sample-size line under each category: same size as the tick label, one step quieter in colour. */
+const N_TEXT = 'fill-subtle font-mono text-[11px] tabular-nums'
+/** Words inside the SVG (category names, the reference line) are sans like the rest of the UI. */
+const AXIS_TEXT = 'fill-muted font-sans text-[11px]'
 const MARKER_SIZE = 3.5
 const CAP = 3
 /** Extra gap before the pooled "All" column in the ratio chart, in bands. */
@@ -80,7 +82,7 @@ function Legend({ items }: { items: readonly SeriesStyle[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1">
       {items.map((item) => (
-        <li key={item.label} className="flex items-center gap-1.5 font-mono text-[11px] text-muted">
+        <li key={item.label} className="flex items-center gap-1.5 text-xs text-muted">
           <svg viewBox="-6 -6 12 12" className="size-3" aria-hidden>
             <Marker shape={item.marker} x={0} y={0} style={item} />
           </svg>
@@ -150,8 +152,8 @@ function ChartFrame({
   )
 }
 
-const TH = 'sticky top-0 bg-surface px-2 py-1.5 text-left font-mono text-[10px] font-normal tracking-[0.12em] text-muted uppercase shadow-[inset_0_-1px_0_var(--color-line)]'
-const TD = 'px-2 py-1 font-mono text-[11px] text-fg tabular-nums whitespace-nowrap'
+const TH = 'sticky top-0 bg-surface px-2 py-1.5 text-left text-xs font-medium text-muted shadow-[inset_0_-1px_0_var(--color-line)]'
+const TD = 'px-2 py-1 font-mono text-xs text-fg tabular-nums whitespace-nowrap'
 
 function DataTable({ head, rows }: { head: readonly string[]; rows: readonly (readonly ReactNode[])[] }) {
   return (
@@ -377,7 +379,7 @@ function RatioPanel({
 
   return (
     <figure className="min-w-0">
-      <figcaption className="mb-1 font-mono text-[11px] text-muted tabular-nums">{title}</figcaption>
+      <figcaption className="mb-1 text-xs font-medium text-muted tabular-nums">{title}</figcaption>
       <div ref={ref}>
         <svg width={width} height={RATIO_HEIGHT} viewBox={`0 0 ${width} ${RATIO_HEIGHT}`} role="img" aria-label={label} className="block overflow-visible">
           <title>{label}</title>
@@ -390,15 +392,15 @@ function RatioPanel({
             </g>
           ))}
           <line x1={m.left} x2={m.left + plotW} y1={yAt(1)} y2={yAt(1)} className="stroke-muted" strokeWidth={1} strokeDasharray="4 3" />
-          <text x={m.left + 4} y={yAt(1) - 4} className="fill-muted font-mono text-[10px] tracking-[0.08em]">
-            = DIJKSTRA
+          <text x={m.left + 4} y={yAt(1) - 4} className={AXIS_TEXT}>
+            = Dijkstra
           </text>
           <line x1={dividerX} x2={dividerX} y1={m.top} y2={m.top + plotH} className="stroke-line" strokeWidth={1} />
           {categories.map((density, i) => {
             const ns = algorithmKeys.map((key) => find(key, density)).filter((c): c is RatioCell => c !== undefined).map((c) => metricOf(c, metric).n)
             return (
               <g key={density ?? 'all'}>
-                <text x={xAt(i)} y={m.top + plotH + 16} textAnchor="middle" className={density === null ? `${TICK_TEXT} fill-fg` : TICK_TEXT}>
+                <text x={xAt(i)} y={m.top + plotH + 16} textAnchor="middle" className={density === null ? `${AXIS_TEXT} fill-fg font-medium` : TICK_TEXT}>
                   {density === null ? 'All' : formatDensity(density)}
                 </text>
                 <text x={xAt(i)} y={m.top + plotH + 30} textAnchor="middle" className={N_TEXT}>
@@ -533,7 +535,7 @@ function QualityBars({
           const barH = ROW_HEIGHT - 16
           return (
             <g key={row.key}>
-              <text x={m.left - 8} y={y + ROW_HEIGHT / 2} dy="0.32em" textAnchor="end" className="fill-fg font-mono text-[11px]">
+              <text x={m.left - 8} y={y + ROW_HEIGHT / 2} dy="0.32em" textAnchor="end" className="fill-fg font-sans text-xs">
                 {row.style.label}
               </text>
               {row.bar !== null && row.bar > 0 && (
@@ -606,11 +608,11 @@ export function QualityChart({
     <ChartFrame {...frame} table={<DataTable head={['Algorithm · grid', 'n maps', 'Suboptimal', 'Mean gap', 'Max gap']} rows={rows} />}>
       <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
         <figure className="min-w-0">
-          <figcaption className="mb-1 font-mono text-[11px] text-muted">Share of paths longer than optimal</figcaption>
+          <figcaption className="mb-1 text-xs font-medium text-muted">Share of paths longer than optimal</figcaption>
           <QualityBars rows={shareRows} max={1} ticks={[0, 0.5, 1]} ariaLabel={`Share of suboptimal paths: ${pooled.map(describe).join('; ')}.`} />
         </figure>
         <figure className="min-w-0">
-          <figcaption className="mb-1 font-mono text-[11px] text-muted">Optimality gap · bar mean, tick max</figcaption>
+          <figcaption className="mb-1 text-xs font-medium text-muted">Optimality gap · bar mean, tick max</figcaption>
           <QualityBars rows={gapRows} max={gapMax} ticks={gapTicks} ariaLabel={`Optimality gap per algorithm: ${pooled.map(describe).join('; ')}.`} />
         </figure>
       </div>

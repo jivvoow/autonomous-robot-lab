@@ -17,7 +17,7 @@ const MODES: { value: EditMode; label: string; hint: string }[] = [
 ]
 
 const BUTTON =
-  'flex min-h-8 items-center gap-2 rounded px-3 font-mono text-[11px] tracking-[0.15em] uppercase transition-colors duration-150 ease-[cubic-bezier(.2,.8,.2,1)] focus-visible:outline-1 focus-visible:outline-accent motion-reduce:transition-none'
+  'flex min-h-8 items-center gap-2 rounded px-3 text-[13px] font-medium transition-colors duration-150 ease-[cubic-bezier(.2,.8,.2,1)] focus-visible:outline-1 focus-visible:outline-accent motion-reduce:transition-none'
 
 const ACTION = `${BUTTON} text-muted enabled:hover:text-fg disabled:cursor-not-allowed disabled:text-subtle/70`
 
@@ -35,7 +35,7 @@ function isTyping(target: EventTarget | null): boolean {
 
 function Kbd({ children }: { children: string }) {
   return (
-    <kbd className="hidden rounded-sm border border-line px-1 font-mono text-[10px] tracking-normal text-subtle normal-case md:inline">
+    <kbd className="hidden rounded-sm border border-line px-1 font-mono text-[11px] leading-4 font-normal text-subtle md:inline">
       {children}
     </kbd>
   )
@@ -67,7 +67,7 @@ export function EditToolbar({ mode, onModeChange, status, hasGoal, onPause, onRe
     // The whole stack (hint + toolbar) stays inside the bottom 96 px the scene keeps free of the grid:
     // 16 px hint + 8 px gap + 42 px toolbar + 24 px bottom inset = 90 px.
     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 px-4 pb-6">
-      <p className="font-mono text-[11px] leading-4 tracking-[0.12em] text-muted uppercase">{hint}</p>
+      <p className="text-xs leading-4 text-muted">{hint}</p>
 
       <div className="pointer-events-auto flex items-center gap-1 rounded-md border border-line bg-surface/85 p-1 backdrop-blur-sm">
         <div role="radiogroup" aria-label="Click action" className="flex gap-1">

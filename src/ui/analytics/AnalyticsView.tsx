@@ -38,21 +38,22 @@ function describeUserAgent(ua: string): string {
 function Provenance({ data }: { data: ExperimentData }) {
   const { experiment } = data
   const env = experiment.environment
-  const parts: { text: string; title?: string }[] = [
-    { text: experiment.config.experiment_id },
-    { text: formatTimestamp(experiment.started_at), title: `started ${experiment.started_at}, finished ${experiment.finished_at}` },
+  // `data` is set in mono (ids, timestamps, versions, hashes, numbers); `before`/`after` are words in sans.
+  const parts: { before?: string; data?: string; after?: string; title?: string }[] = [
+    { data: experiment.config.experiment_id },
+    { data: formatTimestamp(experiment.started_at), title: `started ${experiment.started_at}, finished ${experiment.finished_at}` },
   ]
-  if (env.node_version) parts.push({ text: `Node ${env.node_version}` })
-  if (env.os) parts.push({ text: env.os })
-  if (env.cpu) parts.push({ text: env.cpu })
-  if (env.user_agent) parts.push({ text: describeUserAgent(env.user_agent), title: env.user_agent })
-  if (env.git_commit) parts.push({ text: `commit ${env.git_commit.slice(0, 7)}${env.git_dirty ? ' (dirty)' : ''}`, title: env.git_commit })
-  else parts.push({ text: `app ${env.app_version}` })
-  parts.push({ text: `seed ${experiment.config.base_seed}` })
-  parts.push({ text: `${experiment.config.timing_repeats} timing repeats` })
+  if (env.node_version) parts.push({ before: 'Node ', data: env.node_version })
+  if (env.os) parts.push({ before: env.os })
+  if (env.cpu) parts.push({ before: env.cpu })
+  if (env.user_agent) parts.push({ before: describeUserAgent(env.user_agent), title: env.user_agent })
+  if (env.git_commit) parts.push({ before: 'commit ', data: env.git_commit.slice(0, 7), after: env.git_dirty ? ' (dirty)' : undefined, title: env.git_commit })
+  else parts.push({ before: 'app ', data: env.app_version })
+  parts.push({ before: 'seed ', data: String(experiment.config.base_seed) })
+  parts.push({ data: String(experiment.config.timing_repeats), after: ' timing repeats' })
   return (
     // Items wrap as whole units, so a value like the seed never splits from its label.
-    <p className="flex flex-wrap gap-x-2 font-mono text-[11px] leading-5 text-muted">
+    <p className="flex flex-wrap gap-x-2 text-xs leading-5 text-muted">
       {parts.map((part, i) => (
         <span key={i} title={part.title} className="whitespace-nowrap">
           {i > 0 && (
@@ -60,7 +61,9 @@ function Provenance({ data }: { data: ExperimentData }) {
               ·
             </span>
           )}
-          {part.text}
+          {part.before}
+          {part.data && <span className="font-mono text-[11px] tabular-nums">{part.data}</span>}
+          {part.after}
         </span>
       ))}
     </p>
@@ -71,19 +74,21 @@ function Counts({ summary, updating }: { summary: AnalyticsSummary; updating: bo
   const c = summary.counts
   const item = (value: number, label: string, tone = 'text-fg') => (
     <span>
-      <span className={`${tone} tabular-nums`}>{formatCount(value)}</span> {label}
+      <span className={`${tone} font-mono text-[11px] tabular-nums`}>{formatCount(value)}</span> {label}
     </span>
   )
   return (
-    <p className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-muted">
+    <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
       {item(c.maps, 'maps')}
       {c.mapsFailed > 0 && item(c.mapsFailed, 'failed', 'text-danger')}
       {item(c.reachableMaps, 'reachable')}
       {item(c.planningRows, 'planning rows')}
       {item(c.planningErrors, c.planningErrors === 1 ? 'error' : 'errors', c.planningErrors > 0 ? 'text-danger' : 'text-fg')}
       <span>
-        <span className="text-fg tabular-nums">{formatCount(c.drivesArrived)}</span>/
-        <span className="tabular-nums">{formatCount(c.drives)}</span> A* drives arrived
+        <span className="font-mono text-[11px] tabular-nums">
+          <span className="text-fg">{formatCount(c.drivesArrived)}</span>/{formatCount(c.drives)}
+        </span>{' '}
+        A* drives arrived
       </span>
       {updating && (
         <span role="status" className="text-subtle">
@@ -156,7 +161,7 @@ function FilterGroup<T extends number | string>({
   const selectedCount = values.filter((v) => !excluded.has(v)).length
   return (
     <fieldset className="flex min-w-0 flex-wrap items-center gap-1">
-      <legend className={`${LABEL} float-left mr-1.5 w-full pb-1 text-[10px] text-subtle sm:w-auto sm:pb-0`}>{label}</legend>
+      <legend className={`${LABEL} float-left mr-1.5 w-full pb-1 text-muted sm:w-auto sm:pb-0`}>{label}</legend>
       {values.map((value) => {
         const checked = !excluded.has(value)
         return (
@@ -174,13 +179,13 @@ function AlgorithmChipLabel({ algorithmKey }: { algorithmKey: string }) {
   return (
     <>
       <span aria-hidden className={`h-0.5 w-3 ${style.swatch}`} />
-      {style.label}
+      <span className="font-sans">{style.label}</span>
     </>
   )
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-6 font-mono text-[11px] text-muted">{children}</p>
+  return <p className="py-6 text-xs text-muted">{children}</p>
 }
 
 /** Filters, counts and the three charts for one dataset. Keyed by dataset so filters reset on a source change. */
@@ -364,7 +369,7 @@ export function AnalyticsView({ browserRun }: AnalyticsViewProps) {
           {data ? (
             <Provenance data={data} />
           ) : committed.status === 'error' ? (
-            <div role="alert" className="flex flex-wrap items-center gap-x-3 font-mono text-[11px] text-danger">
+            <div role="alert" className="flex flex-wrap items-center gap-x-3 text-xs text-danger">
               <span>Could not load the committed dataset: {committed.message}</span>
               <button
                 type="button"
@@ -378,14 +383,14 @@ export function AnalyticsView({ browserRun }: AnalyticsViewProps) {
               </button>
             </div>
           ) : (
-            <p className="font-mono text-[11px] text-muted" role="status">
+            <p className="text-xs text-muted" role="status">
               Loading the committed dataset…
             </p>
           )}
         </div>
 
         {data && shownData !== data && (
-          <p role="status" className="mt-1 font-mono text-[11px] text-muted">
+          <p role="status" className="mt-1 text-xs text-muted">
             Computing summary…
           </p>
         )}
@@ -399,7 +404,7 @@ export function AnalyticsView({ browserRun }: AnalyticsViewProps) {
           <p className="max-w-3xl text-xs leading-5 text-muted">
           Planning times are relative: they come from one device in one run, so compare algorithms within a dataset, not
           across machines or runs. Node counts and path costs are deterministic. Full analysis with all checks:{' '}
-          <a href={RESULTS_DOC_URL} target="_blank" rel="noreferrer" className={`rounded-sm text-fg underline decoration-line underline-offset-2 hover:decoration-muted ${FOCUS}`}>
+          <a href={RESULTS_DOC_URL} target="_blank" rel="noreferrer" className={`rounded-sm font-mono text-[11px] text-fg underline decoration-line underline-offset-2 hover:decoration-muted ${FOCUS}`}>
             BENCHMARK_RESULTS.md
           </a>
           .

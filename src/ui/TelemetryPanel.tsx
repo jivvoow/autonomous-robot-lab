@@ -30,7 +30,8 @@ const STATUS_DOT: Record<DriveStatus, string> = {
   unreachable: 'bg-warn',
 }
 
-const LABEL = 'font-mono text-[11px] tracking-[0.15em] uppercase'
+/** Sans for labels and words; data values are wrapped in `Data` (mono, tabular). */
+const LABEL = 'text-xs font-medium'
 
 interface Sample {
   x: number
@@ -56,24 +57,45 @@ function formatHeading(radians: number): string {
   return `${String(degrees).padStart(3, '0')}°`
 }
 
-function formatEvent(event: SimEvent): string {
+/** A value inside a sentence: mono, one step smaller so it sits at the sans x-height; units stay in sans. */
+function Data({ children }: { children: ReactNode }) {
+  return <span className="font-mono text-[11px] tabular-nums">{children}</span>
+}
+
+function formatEvent(event: SimEvent): ReactNode {
   switch (event.kind) {
     case 'goal-set':
-      return `GOAL ${formatCell(event.goal)} · ${formatNumber(event.plannedDistance, 1)} m planned`
+      return (
+        <>
+          Goal <Data>{formatCell(event.goal)}</Data> · <Data>{formatNumber(event.plannedDistance, 1)}</Data> m planned
+        </>
+      )
     case 'replanned':
-      return event.plannedDistance === null
-        ? 'REPLANNED · NO PATH'
-        : `REPLANNED · ${formatNumber(event.plannedDistance, 1)} m`
+      return event.plannedDistance === null ? (
+        'Replanned · no path'
+      ) : (
+        <>
+          Replanned · <Data>{formatNumber(event.plannedDistance, 1)}</Data> m
+        </>
+      )
     case 'unreachable':
-      return `NO PATH TO ${formatCell(event.goal)}`
+      return (
+        <>
+          No path to <Data>{formatCell(event.goal)}</Data>
+        </>
+      )
     case 'paused':
-      return 'PAUSED'
+      return 'Paused'
     case 'resumed':
-      return 'RESUMED'
+      return 'Resumed'
     case 'cancelled':
-      return 'CANCELLED'
+      return 'Cancelled'
     case 'arrived':
-      return `ARRIVED · ${formatNumber(event.distance, 1)} m in ${formatNumber(event.elapsed, 1)} s`
+      return (
+        <>
+          Arrived · <Data>{formatNumber(event.distance, 1)}</Data> m in <Data>{formatNumber(event.elapsed, 1)}</Data> s
+        </>
+      )
   }
 }
 
@@ -137,17 +159,17 @@ function Quantity({ value, digits, unit }: { value: number | null | undefined; d
 }
 
 function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className={`${LABEL} mb-1 text-[10px] text-subtle`}>{children}</h2>
+  return <h2 className="mb-1 text-xs font-semibold text-fg">{children}</h2>
 }
 
 /** Download of the recorded drive data (simulation data, see docs/DATA_SCHEMA.md). */
 function ExportControls({ runCount, onExport }: { runCount: number; onExport: (format: ExportFormat) => void }) {
   const disabled = runCount === 0
-  const button = `${LABEL} pointer-events-auto rounded px-1.5 py-0.5 text-[10px] text-muted transition-colors duration-150 ease-[cubic-bezier(.2,.8,.2,1)] hover:text-fg focus-visible:outline-1 focus-visible:outline-accent disabled:pointer-events-none disabled:text-subtle motion-reduce:transition-none`
+  const button = `${LABEL} pointer-events-auto rounded px-1.5 py-0.5 text-[11px] text-muted transition-colors duration-150 ease-[cubic-bezier(.2,.8,.2,1)] hover:text-fg focus-visible:outline-1 focus-visible:outline-accent disabled:pointer-events-none disabled:text-subtle motion-reduce:transition-none`
   return (
     <div className="flex items-center gap-0.5" role="group" aria-label="Export recorded drives">
-      <span className={`${LABEL} mr-1 text-[10px] text-subtle`}>
-        {runCount} {runCount === 1 ? 'run' : 'runs'}
+      <span className="mr-1 text-[11px] text-subtle">
+        <Data>{runCount}</Data> {runCount === 1 ? 'run' : 'runs'}
       </span>
       <button type="button" className={button} disabled={disabled} onClick={() => onExport('json')} title="Download all runs and 10 Hz samples as JSON">
         JSON
@@ -161,9 +183,9 @@ function ExportControls({ runCount, onExport }: { runCount: number; onExport: (f
 
 function StatusValue({ status }: { status: DriveStatus }) {
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex items-center gap-2 font-sans">
       <span className={`size-1.5 rounded-full ${STATUS_DOT[status]}`} aria-hidden />
-      <span className="tracking-[0.15em] uppercase">{STATUS_LABEL[status]}</span>
+      <span className="font-medium">{STATUS_LABEL[status]}</span>
     </span>
   )
 }
@@ -210,7 +232,7 @@ export function TelemetryPanel({
       <div className="rounded-md border border-line bg-surface/85 backdrop-blur-sm xl:flex xl:max-h-[calc(100dvh-176px)] xl:flex-col">
         {/* Mobile summary line */}
         <div className="flex items-center gap-3 py-1 pr-1 pl-3 xl:hidden">
-          <p className="font-mono text-[11px] text-fg" aria-live="polite">
+          <p className="text-xs text-fg" aria-live="polite">
             <StatusValue status={status} />
           </p>
           <span className="h-4 w-px bg-line" aria-hidden />
@@ -306,12 +328,12 @@ export function TelemetryPanel({
               <ExportControls runCount={runCount} onExport={onExport} />
             </div>
             {events.length === 0 ? (
-              <p className="font-mono text-[11px] text-muted">No events yet. Set a goal on the grid.</p>
+              <p className="text-xs text-muted">No events yet. Set a goal on the grid.</p>
             ) : (
               <ol aria-label="Event log, newest first" className="pointer-events-auto space-y-0.5 xl:min-h-0 xl:overflow-y-auto">
                 {events.map((event) => (
-                  <li key={event.id} className="flex gap-2.5 font-mono text-[11px] leading-5 tabular-nums">
-                    <span className="min-w-12 shrink-0 text-muted">T+{formatNumber(event.time, 1)}s</span>
+                  <li key={event.id} className="flex gap-2.5 text-xs leading-5">
+                    <span className="min-w-12 shrink-0 font-mono text-[11px] text-muted tabular-nums">T+{formatNumber(event.time, 1)}s</span>
                     <span className={eventTone(event)}>{formatEvent(event)}</span>
                   </li>
                 ))}

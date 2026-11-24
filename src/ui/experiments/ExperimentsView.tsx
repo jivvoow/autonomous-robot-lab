@@ -150,10 +150,10 @@ function Field({ label, hint, htmlFor, children }: { label: string; hint?: React
   return (
     <div className="grid gap-2 border-t border-line py-2.5 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4">
       <div>
-        <Tag htmlFor={htmlFor} className={`${LABEL} block pt-2 text-[10px] text-muted`}>
+        <Tag htmlFor={htmlFor} className={`${LABEL} block pt-2 text-muted`}>
           {label}
         </Tag>
-        {hint && <p className="mt-0.5 font-mono text-[10px] text-subtle">{hint}</p>}
+        {hint && <p className="mt-0.5 text-[11px] text-subtle">{hint}</p>}
       </div>
       <div className="min-w-0">{children}</div>
     </div>
@@ -196,19 +196,22 @@ function ProgressBlock({ progress, elapsedMs, maps }: { progress: WorkerProgress
   const valueText = progress ? `${phaseLabel} ${done} of ${total}` : 'Starting worker'
   return (
     <div>
-      <div className="flex items-baseline justify-between font-mono text-[11px] tabular-nums">
+      <div className="flex items-baseline justify-between text-xs">
         <span className="text-fg">
-          <span className="text-subtle">{phase === 'warmup' ? '1/2' : '2/2'} </span>
+          <span className="font-mono text-[11px] text-subtle tabular-nums">{phase === 'warmup' ? '1/2' : '2/2'} </span>
           {progress ? (
             <>
-              {phaseLabel} {formatCount(done)}
-              <span className="text-muted"> / {formatCount(total)}</span>
+              {phaseLabel}{' '}
+              <span className="font-mono text-[11px] tabular-nums">
+                {formatCount(done)}
+                <span className="text-muted"> / {formatCount(total)}</span>
+              </span>
             </>
           ) : (
             'Starting worker…'
           )}
         </span>
-        <span className="text-muted">{formatElapsed(elapsedMs)}</span>
+        <span className="font-mono text-muted tabular-nums">{formatElapsed(elapsedMs)}</span>
       </div>
       <div
         role="progressbar"
@@ -221,7 +224,7 @@ function ProgressBlock({ progress, elapsedMs, maps }: { progress: WorkerProgress
       >
         <div className="h-full origin-left bg-accent" style={{ transform: `scaleX(${share})` }} />
       </div>
-      <p className="mt-1.5 font-mono text-[10px] text-subtle">
+      <p className="mt-1.5 text-[11px] text-subtle">
         {phase === 'warmup' ? `Untimed searches to settle the JIT, then ${formatCount(maps)} maps.` : 'Each map: correctness search, timed batches, headless drive.'}
       </p>
     </div>
@@ -352,12 +355,12 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
           <p className="mb-4 max-w-xl text-xs leading-5 text-muted">
             Generates seeded random grid maps for every grid size × density, runs each selected planner on the same start
             and goal, and records correctness, timing batches and a headless A* drive per map — the same runner as{' '}
-            <code className="font-mono text-fg">npm run bench</code>.
+            <code className="font-mono text-[11px] text-fg">npm run bench</code>.
           </p>
 
           <fieldset disabled={running} className="min-w-0">
             <legend className="sr-only">Experiment configuration</legend>
-            <Field label="Grid size" hint="cells, 0.5 m each">
+            <Field label="Grid size" hint="Cells, 0.5 m each">
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Grid size">
                 {GRID_SIZES.map((size) => (
                   <Chip key={size} checked={form.sizes.includes(size)} onChange={(on) => update({ sizes: toggleIn(form.sizes, size, on) })}>
@@ -387,13 +390,13 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
                   return (
                     <Chip key={key} checked={form.algorithms.includes(key)} onChange={(on) => update({ algorithms: toggleIn(form.algorithms, key, on) })}>
                       <span aria-hidden className={`h-0.5 w-3 ${style.swatch}`} />
-                      {style.label}
+                      <span className="font-sans">{style.label}</span>
                     </Chip>
                   )
                 })}
               </div>
               {!form.algorithms.includes('dijkstra') && form.algorithms.length > 0 && (
-                <p className="mt-2 font-mono text-[11px] text-muted">
+                <p className="mt-2 text-xs text-muted">
                   Without Dijkstra, Analytics can't show work ratios for this run (optimality gaps still use the reference search).
                 </p>
               )}
@@ -406,7 +409,7 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
                   onChange={(maps) => update({ maps })}
                   invalid={parseIntIn(form.maps, MAPS_RANGE.min, MAPS_RANGE.max) === null}
                 />
-                <span id={`${ids.maps}-range`} className="font-mono text-[11px] text-subtle">
+                <span id={`${ids.maps}-range`} className="font-mono text-[11px] text-subtle tabular-nums">
                   {MAPS_RANGE.min}–{MAPS_RANGE.max}
                 </span>
               </div>
@@ -414,8 +417,8 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
             <Field label="Seed" htmlFor={ids.seed}>
               <div className="flex items-center gap-3">
                 <NumberInput id={ids.seed} value={form.seed} onChange={(seed) => update({ seed })} invalid={parseIntIn(form.seed, 0, SEED_MAX) === null} />
-                <span id={`${ids.seed}-range`} className="font-mono text-[11px] text-subtle">
-                  same seed → same maps
+                <span id={`${ids.seed}-range`} className="text-[11px] text-subtle">
+                  Same seed → same maps
                 </span>
               </div>
             </Field>
@@ -427,13 +430,16 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
                   onChange={(repeats) => update({ repeats })}
                   invalid={parseIntIn(form.repeats, REPEATS_RANGE.min, REPEATS_RANGE.max) === null}
                 />
-                <span id={`${ids.repeats}-range`} className="font-mono text-[11px] text-subtle">
-                  batches per map × algorithm, {REPEATS_RANGE.min}–{REPEATS_RANGE.max}
+                <span id={`${ids.repeats}-range`} className="text-[11px] text-subtle">
+                  Batches per map × algorithm,{' '}
+                  <span className="font-mono text-[11px] tabular-nums">
+                    {REPEATS_RANGE.min}–{REPEATS_RANGE.max}
+                  </span>
                 </span>
               </div>
             </Field>
             <Field label="Fixed">
-              <p className="pt-1.5 font-mono text-[11px] leading-5 text-muted tabular-nums">
+              <p className="pt-1.5 text-xs leading-5 text-muted tabular-nums">
                 {FIXED.warmup_searches} warm-up searches · batch ≥ {FIXED.min_batch_ms} ms, ≤ {formatCount(FIXED.max_batch_iterations)} searches · cell{' '}
                 {FIXED.cell_size_m} m · A* drive on every map
               </p>
@@ -454,12 +460,15 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
               </Stat>
               <Stat label="Planning rows">
                 {formatCount(plan.planningRows)}
-                <span className="text-muted"> = maps × {form.algorithms.length}</span>
+                <span className="text-muted">
+                  {' '}
+                  = <span className="font-sans">maps</span> × {form.algorithms.length}
+                </span>
               </Stat>
             </dl>
 
             {plan.problems.length > 0 && (
-              <ul className="mt-3 space-y-0.5 font-mono text-[11px] text-danger">
+              <ul className="mt-3 space-y-0.5 text-xs text-danger">
                 {plan.problems.map((p) => (
                   <li key={p}>{p}</li>
                 ))}
@@ -501,13 +510,13 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
                 </div>
               )}
               {run.status === 'cancelled' && (
-                <p className="mt-4 border-t border-line pt-3 font-mono text-[11px] text-muted">
-                  Cancelled after {formatElapsed(run.elapsedMs)}. Nothing was kept.
+                <p className="mt-4 border-t border-line pt-3 text-xs text-muted">
+                  Cancelled after <span className="font-mono text-[11px] tabular-nums">{formatElapsed(run.elapsedMs)}</span>. Nothing was kept.
                 </p>
               )}
               {run.status === 'error' && (
-                <p role="alert" className="mt-4 border-t border-line pt-3 font-mono text-[11px] leading-5 break-words text-danger">
-                  Run failed after {formatElapsed(run.elapsedMs)}: {run.message}
+                <p role="alert" className="mt-4 border-t border-line pt-3 text-xs leading-5 break-words text-danger">
+                  Run failed after <span className="font-mono text-[11px] tabular-nums">{formatElapsed(run.elapsedMs)}</span>: {run.message}
                 </p>
               )}
               {run.status === 'done' && (
@@ -516,7 +525,6 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
                     <span className="size-1.5 rounded-full bg-accent" aria-hidden />
                     <SectionLabel>Finished</SectionLabel>
                   </div>
-                  {/* Ids are case-sensitive (they prefix the file names), so not in the uppercase label style. */}
                   <p className="mt-1 font-mono text-[11px] break-all text-fg">{run.data.experiment.config.experiment_id}</p>
                   <div className="mt-1.5">
                     <ResultSummary data={run.data} elapsedMs={run.elapsedMs} />
@@ -545,7 +553,7 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
           <p className="mt-3 text-xs leading-5 text-muted">
             Runs in a Web Worker on this device, so the page stays usable. Browser timers are coarser than Node's, so
             planning times are only comparable within one run. Dataset v1 in Analytics was produced with{' '}
-            <code className="font-mono text-fg">npm run bench</code> in Node.
+            <code className="font-mono text-[11px] text-fg">npm run bench</code> in Node.
           </p>
         </aside>
       </div>
