@@ -99,8 +99,9 @@ data/       # 커밋된 데이터셋 (수정 금지, 다시 생성만)
 - 색상·폰트 토큰은 `src/index.css`의 `@theme`이 단일 출처다
   (`base / surface / elevated / line / fg / muted / subtle / accent / warn / danger`).
 - 3D 씬 색상은 `src/scene/palette.ts`에 두고, UI 토큰과 겹치는 값은 동기화한다.
-- 강조색(accent, `#3ddbc3`)은 상태·인터랙션 신호에만 아껴 쓴다.
-- 데이터·라벨은 `font-mono`, 작은 대문자 + 넓은 자간.
+- 강조색(accent, 파란색 `#5c8dff`)은 상태·인터랙션 신호에만 아껴 쓴다. 차트의 WA\* 계열은 보라색 `series` 토큰.
+- **정체성 구분:** 사용자의 이전 프로젝트(BREACH60: 네온 초록, JetBrains Mono, 대문자+넓은 자간 터미널 스타일)와 겹치지 않게 한다. 초록/청록 강조색, 전면 고정폭 글꼴, 대문자+넓은 자간 라벨을 다시 도입하지 않는다.
+- 글꼴: IBM Plex Sans(기본: 제목·내비게이션·버튼·라벨·캡션, 문장형/Title Case)와 IBM Plex Mono(숫자·좌표·셀 ID·시간·파일명 등 데이터 값만, `tabular-nums`). `@fontsource`로 로컬 번들(OFL-1.1, latin 서브셋).
 - UI 오버레이는 캔버스 조작을 막지 않도록 `pointer-events-none`을 기본으로 하고, 조작이 필요한 요소에만 다시 켠다.
 - 카드·텍스트·장식을 늘리기보다 정리한다.
 - **지원 화면:** 노트북·데스크톱(1920×1080, 1440×900, 1366×768, 1280×720). 모바일 전용 UI와 실기기 테스트는 범위 밖이다(사용자 결정, Phase 9).
