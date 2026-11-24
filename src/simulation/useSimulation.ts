@@ -31,6 +31,8 @@ export function useSimulation() {
   const [progress, setProgress] = useState(0)
   const [status, setStatus] = useState<DriveStatus>('idle')
   const [events, setEvents] = useState<SimEvent[]>([])
+  /** Route recomputations for the current goal; always moves together with a `replanned` event. */
+  const [replanCount, setReplanCount] = useState(0)
 
   // Updated every frame or read synchronously in handlers, so these live in refs.
   const poseRef = useRef<Pose>({ ...cellToWorld(GRID, ROBOT_START_CELL), heading: 0 })
@@ -69,6 +71,7 @@ export function useSimulation() {
     (cell: GridCell) => {
       if (isBlocked(map, cell)) return
       setGoal(cell)
+      setReplanCount(0)
       tripRef.current = { distance: 0, elapsed: 0 }
       const result = plan(map, cell, false)
       if (result.reachable) log({ kind: 'goal-set', goal: cell, plannedDistance: pathLength(result.path) })
@@ -92,15 +95,9 @@ export function useSimulation() {
       // A removal may open a shorter route or make an unreachable goal reachable.
       if (!(removed || pathBroken || status === 'unreachable')) return
 
-      const wasUnreachable = status === 'unreachable'
       const result = plan(nextMap, goal, status === 'paused')
-      if (result.reachable) {
-        const plannedDistance = pathLength(result.path)
-        if (wasUnreachable) log({ kind: 'goal-set', goal, plannedDistance })
-        else log({ kind: 'replanned', plannedDistance })
-      } else if (!wasUnreachable) {
-        log({ kind: 'unreachable', goal })
-      }
+      setReplanCount((count) => count + 1)
+      log({ kind: 'replanned', plannedDistance: result.reachable ? pathLength(result.path) : null })
     },
     [map, goal, path, status, plan, log],
   )
@@ -151,6 +148,7 @@ export function useSimulation() {
     progress,
     status,
     events,
+    replanCount,
     poseRef,
     tripRef,
     setGoalAt,

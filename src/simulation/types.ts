@@ -22,7 +22,9 @@ export interface TripStats {
 /** Simulation events for the dashboard log. `time` is seconds since the simulation started. */
 export type SimEvent = { readonly id: number; readonly time: number } & (
   | { readonly kind: 'goal-set'; readonly goal: GridCell; readonly plannedDistance: number }
-  | { readonly kind: 'replanned'; readonly plannedDistance: number }
+  /** A route recomputation after the goal's first plan; `plannedDistance` is null when no path was found. */
+  | { readonly kind: 'replanned'; readonly plannedDistance: number | null }
+  /** The goal had no path when it was set. */
   | { readonly kind: 'unreachable'; readonly goal: GridCell }
   | { readonly kind: 'paused' }
   | { readonly kind: 'resumed' }

@@ -48,6 +48,7 @@ export default function App() {
         path={sim.path}
         progress={sim.progress}
         events={sim.events}
+        replanCount={sim.replanCount}
         poseRef={sim.poseRef}
         tripRef={sim.tripRef}
       />

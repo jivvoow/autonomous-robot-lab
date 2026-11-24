@@ -5,7 +5,7 @@ import { pathLength, type Simulation } from '../simulation/useSimulation'
 
 type TelemetryPanelProps = Pick<
   Simulation,
-  'status' | 'goal' | 'path' | 'progress' | 'events' | 'poseRef' | 'tripRef'
+  'status' | 'goal' | 'path' | 'progress' | 'events' | 'replanCount' | 'poseRef' | 'tripRef'
 >
 
 /** The pose and trip refs mutate every frame without rendering; the panel samples them at this rate. */
@@ -58,7 +58,9 @@ function formatEvent(event: SimEvent): string {
     case 'goal-set':
       return `GOAL ${formatCell(event.goal)} · ${formatNumber(event.plannedDistance, 1)} m planned`
     case 'replanned':
-      return `REPLANNED · ${formatNumber(event.plannedDistance, 1)} m`
+      return event.plannedDistance === null
+        ? 'REPLANNED · NO PATH'
+        : `REPLANNED · ${formatNumber(event.plannedDistance, 1)} m`
     case 'unreachable':
       return `NO PATH TO ${formatCell(event.goal)}`
     case 'paused':
@@ -74,6 +76,7 @@ function formatEvent(event: SimEvent): string {
 
 function eventTone(event: SimEvent): string {
   if (event.kind === 'unreachable') return 'text-warn'
+  if (event.kind === 'replanned' && event.plannedDistance === null) return 'text-warn'
   if (event.kind === 'arrived') return 'text-accent'
   return 'text-fg'
 }
@@ -148,7 +151,16 @@ function StatusValue({ status }: { status: DriveStatus }) {
  * Wide screens (xl, ≥1280px): a fixed column on the right. Narrower: a one-line summary that expands on demand,
  * so the grid stays visible by default.
  */
-export function TelemetryPanel({ status, goal, path, progress, events, poseRef, tripRef }: TelemetryPanelProps) {
+export function TelemetryPanel({
+  status,
+  goal,
+  path,
+  progress,
+  events,
+  replanCount,
+  poseRef,
+  tripRef,
+}: TelemetryPanelProps) {
   const sample = useSample({ poseRef, tripRef })
   const [open, setOpen] = useState(false)
   const detailsId = useId()
@@ -256,6 +268,7 @@ export function TelemetryPanel({ status, goal, path, progress, events, poseRef, 
               <Row label="Remaining">
                 <Quantity value={remaining} digits={2} unit="m" />
               </Row>
+              <Row label="Replans">{goal || events.length > 0 ? replanCount : DASH}</Row>
             </dl>
           </section>
 
