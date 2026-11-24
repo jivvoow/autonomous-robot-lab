@@ -1,0 +1,413 @@
+{
+  "dataset": {
+    "experiment_id": "bench-full-s20261124",
+    "git_commit": "b6b1a18f2ba5dce362d3cc48ec4e68d933278bbf",
+    "git_dirty": false,
+    "node_version": "v24.20.0",
+    "os": "win32 10.0.26200 x64",
+    "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+    "clock": "performance.now",
+    "counts": {
+      "maps": 600,
+      "maps_failed": 0,
+      "planning_results": 3000,
+      "planning_errors": 0,
+      "timing_samples": 30000,
+      "drives": 600
+    },
+    "warmup_searches": 200,
+    "timing_repeats": 10,
+    "min_batch_ms": 2,
+    "max_batch_iterations": 10000
+  },
+  "analysis": {
+    "bootstrap_seed": 20261124,
+    "bootstrap_resamples": 5000,
+    "ci_level": 0.95,
+    "gap_tolerance": 1e-09,
+    "cost_tolerance": 1e-09
+  },
+  "data_quality": {
+    "checks_passed": 41,
+    "checks_total": 41
+  },
+  "reachability": {
+    "n_reachable": 512,
+    "n_unreachable": 88,
+    "all_reachable_up_to_density": 0.2,
+    "by_density_all_sizes": {
+      "0.05": {
+        "rate": 1.0,
+        "n": 120,
+        "wilson": [
+          0.968981,
+          1.0
+        ]
+      },
+      "0.1": {
+        "rate": 1.0,
+        "n": 120,
+        "wilson": [
+          0.968981,
+          1.0
+        ]
+      },
+      "0.2": {
+        "rate": 1.0,
+        "n": 120,
+        "wilson": [
+          0.968981,
+          1.0
+        ]
+      },
+      "0.3": {
+        "rate": 0.916667,
+        "n": 120,
+        "wilson": [
+          0.853378,
+          0.954106
+        ]
+      },
+      "0.4": {
+        "rate": 0.35,
+        "n": 120,
+        "wilson": [
+          0.270519,
+          0.438787
+        ]
+      }
+    },
+    "ci_width_range_at_density_0.4": [
+      0.260068,
+      0.290558
+    ]
+  },
+  "astar_vs_dijkstra_reachable": {
+    "n_maps": 512,
+    "expanded_ratio_median": 0.0972523,
+    "expanded_ratio_ci": [
+      0.0863889,
+      0.111293
+    ],
+    "generated_ratio_median": 0.198758,
+    "time_ratio_median": 0.235239,
+    "time_ratio_ci": [
+      0.214274,
+      0.265502
+    ],
+    "share_time_ratio_lt_1": 0.976562,
+    "by_size": {
+      "20": {
+        "n": 174,
+        "expanded_median": 0.125492,
+        "expanded_ci": [
+          0.101132,
+          0.146552
+        ],
+        "time_median": 0.421926,
+        "time_ci": [
+          0.377759,
+          0.475581
+        ]
+      },
+      "50": {
+        "n": 167,
+        "expanded_median": 0.0925926,
+        "expanded_ci": [
+          0.0769231,
+          0.116288
+        ],
+        "time_median": 0.175639,
+        "time_ci": [
+          0.144968,
+          0.218303
+        ]
+      },
+      "100": {
+        "n": 171,
+        "expanded_median": 0.0697532,
+        "expanded_ci": [
+          0.044287,
+          0.0962118
+        ],
+        "time_median": 0.112872,
+        "time_ci": [
+          0.0933374,
+          0.15251
+        ]
+      }
+    },
+    "by_density": {
+      "0.05": {
+        "n": 120,
+        "expanded_median": 0.0394805,
+        "time_median": 0.114226
+      },
+      "0.1": {
+        "n": 120,
+        "expanded_median": 0.0592625,
+        "time_median": 0.160649
+      },
+      "0.2": {
+        "n": 120,
+        "expanded_median": 0.112189,
+        "time_median": 0.222684
+      },
+      "0.3": {
+        "n": 110,
+        "expanded_median": 0.245544,
+        "time_median": 0.415256
+      },
+      "0.4": {
+        "n": 42,
+        "expanded_median": 0.514287,
+        "time_median": 0.706657
+      }
+    },
+    "cost_equal_all_maps": true
+  },
+  "unreachable_maps": {
+    "n_maps": 88,
+    "n_by_size": {
+      "20": 26,
+      "50": 33,
+      "100": 29
+    },
+    "n_nodes_expanded_equal_dijkstra": {
+      "astar": 88,
+      "dijkstra": 88,
+      "weighted-astar-w1.5": 88,
+      "weighted-astar-w2": 88,
+      "weighted-astar-w3": 88
+    },
+    "astar": {
+      "time_vs_dijkstra_median": 1.11972,
+      "time_vs_dijkstra_ci": [
+        1.06229,
+        1.21278
+      ],
+      "generated_vs_dijkstra_median": 1.05956,
+      "share_time_ratio_gt_1": 0.704545
+    },
+    "weighted-astar-w1.5": {
+      "time_vs_dijkstra_median": 1.05714,
+      "time_vs_dijkstra_ci": [
+        1.00096,
+        1.0974
+      ],
+      "generated_vs_dijkstra_median": 1.06294,
+      "share_time_ratio_gt_1": 0.613636
+    },
+    "weighted-astar-w2": {
+      "time_vs_dijkstra_median": 1.07253,
+      "time_vs_dijkstra_ci": [
+        1.01497,
+        1.10986
+      ],
+      "generated_vs_dijkstra_median": 1.06347,
+      "share_time_ratio_gt_1": 0.659091
+    },
+    "weighted-astar-w3": {
+      "time_vs_dijkstra_median": 1.08488,
+      "time_vs_dijkstra_ci": [
+        1.05647,
+        1.15207
+      ],
+      "generated_vs_dijkstra_median": 1.0734,
+      "share_time_ratio_gt_1": 0.704545
+    }
+  },
+  "weighted_astar_pooled": {
+    "weighted-astar-w1.5": {
+      "n": 512,
+      "expanded_vs_astar_median": 0.699057,
+      "expanded_vs_astar_ci": [
+        0.645161,
+        0.727276
+      ],
+      "time_vs_astar_median": 0.840201,
+      "time_vs_astar_ci": [
+        0.788753,
+        0.874193
+      ],
+      "share_gap_positive": 0.423828,
+      "share_gap_positive_wilson": [
+        0.381747,
+        0.467043
+      ],
+      "gap_mean": 0.0180034,
+      "gap_median": 0.0,
+      "gap_p90": 0.0580203,
+      "gap_max": 0.164037,
+      "bound": 0.5,
+      "share_expanded_more_than_astar": 0.00976562
+    },
+    "weighted-astar-w2": {
+      "n": 512,
+      "expanded_vs_astar_median": 0.651923,
+      "expanded_vs_astar_ci": [
+        0.601671,
+        0.699057
+      ],
+      "time_vs_astar_median": 0.820403,
+      "time_vs_astar_ci": [
+        0.775598,
+        0.860723
+      ],
+      "share_gap_positive": 0.53125,
+      "share_gap_positive_wilson": [
+        0.487953,
+        0.574081
+      ],
+      "gap_mean": 0.0307064,
+      "gap_median": 0.01372,
+      "gap_p90": 0.0857379,
+      "gap_max": 0.241064,
+      "bound": 1.0,
+      "share_expanded_more_than_astar": 0.0214844
+    },
+    "weighted-astar-w3": {
+      "n": 512,
+      "expanded_vs_astar_median": 0.619869,
+      "expanded_vs_astar_ci": [
+        0.571429,
+        0.672043
+      ],
+      "time_vs_astar_median": 0.830262,
+      "time_vs_astar_ci": [
+        0.789298,
+        0.866623
+      ],
+      "share_gap_positive": 0.552734,
+      "share_gap_positive_wilson": [
+        0.509433,
+        0.595251
+      ],
+      "gap_mean": 0.0379371,
+      "gap_median": 0.0176908,
+      "gap_p90": 0.106998,
+      "gap_max": 0.304738,
+      "bound": 2.0,
+      "share_expanded_more_than_astar": 0.0195312
+    }
+  },
+  "timing_quality": {
+    "n_batches": 30000,
+    "batch_ms_median": 2.1704,
+    "batch_ms_p10": 1.33759,
+    "batch_ms_min": 0.0677,
+    "batch_ms_max": 196.12,
+    "share_batches_below_min_batch_ms": 0.397933,
+    "share_batches_below_1ms": 0.0336,
+    "outlier_factor": 10,
+    "n_batches_over_outlier_factor_x_median": 443,
+    "n_map_algorithm_with_spike": 436,
+    "max_batch_over_median": 158.706,
+    "spikes_by_repeat_index": [
+      40,
+      46,
+      44,
+      41,
+      42,
+      46,
+      45,
+      41,
+      50,
+      48
+    ],
+    "median_rel_to_median_by_repeat_index": [
+      1.00512,
+      1.00072,
+      0.997183,
+      0.99947,
+      1.00093,
+      0.997787,
+      0.997671,
+      1.00063,
+      1.00237,
+      1.00002
+    ],
+    "n_map_algorithm": 3000,
+    "cv_median": 0.213974,
+    "cv_p90": 1.77751,
+    "cv_max": 2.94727,
+    "iqr_over_median_median": 0.206774,
+    "iterations_min": 1,
+    "iterations_median": 37.0,
+    "iterations_max": 589,
+    "n_iterations_eq_1": 155,
+    "n_iterations_at_cap": 0,
+    "loglog_slope": {
+      "astar": 0.724943,
+      "dijkstra": 0.890354,
+      "weighted-astar-w1.5": 0.674435,
+      "weighted-astar-w2": 0.662198,
+      "weighted-astar-w3": 0.662321,
+      "all": 0.719329
+    },
+    "spearman_rho_all": 0.886181
+  },
+  "drives": {
+    "n_drives": 600,
+    "n_arrived": 512,
+    "n_no_path": 88,
+    "n_unreachable_maps": 88,
+    "no_path_matches_unreachable": true,
+    "replan_count_max": 0,
+    "travel_time_vs_length_slope_s_per_m": 0.976269,
+    "travel_time_vs_length_intercept_s": -0.333966,
+    "max_mean_speed_mps": 1.19469,
+    "size_all": {
+      "n_arrived": 512,
+      "distance_ratio_median": 1.01106,
+      "distance_ratio_median_ci_low": 1.01043,
+      "distance_ratio_median_ci_high": 1.01175,
+      "distance_ratio_min": 1.0,
+      "distance_ratio_max": 1.03211,
+      "extra_distance_m_median": 0.131152,
+      "mean_speed_mps_median": 1.05957,
+      "mean_speed_mps_max": 1.19469,
+      "time_ratio_vs_min_median": 1.14554
+    },
+    "size_20": {
+      "n_arrived": 174,
+      "distance_ratio_median": 1.01232,
+      "distance_ratio_median_ci_low": 1.01125,
+      "distance_ratio_median_ci_high": 1.01296,
+      "distance_ratio_min": 1.0,
+      "distance_ratio_max": 1.03211,
+      "extra_distance_m_median": 0.0703491,
+      "mean_speed_mps_median": 1.03152,
+      "mean_speed_mps_max": 1.19469,
+      "time_ratio_vs_min_median": 1.17655
+    },
+    "size_50": {
+      "n_arrived": 167,
+      "distance_ratio_median": 1.0109,
+      "distance_ratio_median_ci_low": 1.01007,
+      "distance_ratio_median_ci_high": 1.01193,
+      "distance_ratio_min": 1.00205,
+      "distance_ratio_max": 1.02098,
+      "extra_distance_m_median": 0.138417,
+      "mean_speed_mps_median": 1.06105,
+      "mean_speed_mps_max": 1.16572,
+      "time_ratio_vs_min_median": 1.14505
+    },
+    "size_100": {
+      "n_arrived": 171,
+      "distance_ratio_median": 1.00996,
+      "distance_ratio_median_ci_low": 1.00897,
+      "distance_ratio_median_ci_high": 1.0111,
+      "distance_ratio_min": 1.00216,
+      "distance_ratio_max": 1.01971,
+      "extra_distance_m_median": 0.233196,
+      "mean_speed_mps_median": 1.0861,
+      "mean_speed_mps_max": 1.15836,
+      "time_ratio_vs_min_median": 1.11758
+    }
+  },
+  "not_available": {
+    "dynamic_replanning": "all drives are auto runs on static maps; replan_count max = 0",
+    "manual_drives": "no manual (browser) drive dataset is committed under data/"
+  }
+}

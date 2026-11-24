@@ -1,0 +1,42 @@
+check,passed,n_checked,detail
+maps.csv rows == counts.maps,True,600,600 vs 600
+counts.maps == sizes x densities x maps_per_condition,True,600,
+planning.csv rows == counts.planning_results,True,3000,3000 vs 3000
+timings.csv rows == counts.timing_samples,True,30000,30000 vs 30000
+drives.csv rows == counts.drives,True,600,600 vs 600
+counts.maps_failed == 0 and all generation_status == ok,True,600,
+"40 maps per (size, density) condition",True,600,
+random_seed unique per map,True,600,
+experiment_id consistent in all files,True,34200,
+obstacle_count == round(density x cells) and actual_density == count / cells,True,600,
+start != goal,True,600,
+no termination_reason error / invalid_input,True,3000,0 rows
+error_message empty in planning,True,3000,
+every map has exactly one row per algorithm (5),True,600,
+planning joins to maps by random_seed (map_id/size/density agree),True,3000,
+reachable maps: all algorithms found a path,True,2560,
+unreachable maps: all algorithms returned no_path,True,440,
+path_cost >= start_goal_octile (octile is a lower bound),True,2560,
+path_length_m == path_cost x cell_size_m,True,2560,
+reference_cost == Dijkstra cost of the same map,True,2560,
+A* cost == Dijkstra cost on every reachable map (gap 0),True,512,
+no reference_cost == 0 among found rows (no gap exclusions needed),True,2560,
+optimality_gap >= -GAP_TOL,True,2560,min -2.9e-16
+weighted A* cost <= w x optimal (theoretical bound),True,1536,
+gap fields null when no path,True,440,
+timing_repeats == config.timing_repeats for every row,True,3000,
+"timings.csv has timing_repeats rows per (map, algorithm)",True,3000,
+timings.iterations == planning.timing_iterations,True,30000,
+"timing_iterations within [1, max_batch_iterations]",True,3000,
+all time_ms_per_search finite and > 0,True,30000,
+planning time summaries recompute from timings.csv raw values,True,3000,
+"drives: run_id (size, density idx, map idx) matches maps row; map_id/start/goal agree",True,600,
+"drives: source auto, algorithm astar",True,600,
+drives: replan_count == 0 (static maps),True,600,
+"drives: paused_time_s == 0, samples not truncated, no error",True,600,
+drives: arrived <=> reachable,True,600,
+drives: end_reason no_path <=> unreachable,True,600,
+drives: planned_path_length_m == A* path_length_m,True,512,
+drives: total_distance_m >= planned_path_length_m (arrived),True,512,
+drives: mean speed <= 1.2 m/s,True,512,
+"drives: no_path runs have null plan, zero distance",True,88,
