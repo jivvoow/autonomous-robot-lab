@@ -5,11 +5,13 @@
  * 3D scene colors mirror these values in src/scene/palette.ts.
  */
 @theme {
-  /* Cool, slightly blue-shifted neutrals (no green/teal cast). */
-  --color-base: #07090d;
-  --color-surface: #0c1018;
-  --color-elevated: #131926;
-  --color-line: #1e2533;
+  /* Cool, slightly blue-shifted neutrals (no green/teal cast).
+     base = the navy the lit 3D floor actually renders as (sampled ≈ #0c0f16–#101219), so the
+     Simulation, Experiments and Analytics views share one background. Surfaces sit one step above it. */
+  --color-base: #0d1017;
+  --color-surface: #121722;
+  --color-elevated: #181f2d;
+  --color-line: #242c3c;
 
   --color-fg: #e8ecf4;
   --color-muted: #8a94a8;

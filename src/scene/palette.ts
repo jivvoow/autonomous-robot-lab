@@ -3,7 +3,7 @@
  * UI-facing values mirror the design tokens in src/index.css — keep them in sync.
  */
 export const palette = {
-  background: '#07090d', // --color-base
+  background: '#0d1017', // --color-base (also the fog colour)
   floor: '#111622',
   accent: '#5c8dff', // --color-accent
   warn: '#f2b84b', // --color-warn
