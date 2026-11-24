@@ -44,14 +44,15 @@ src/
 ├── App.tsx        # 레이아웃: 전체 화면 3D 캔버스 + UI 오버레이
 ├── index.css      # Tailwind + 디자인 토큰 (@theme)
 ├── map/           # 순수 TS: coordinates.ts(격자↔월드 좌표, GRID 20×20·0.5m), gridMap.ts(불변 장애물 지도)
-├── simulation/    # 순수 TS: motion.ts(로봇 운동학 스텝), types.ts(EditMode, DriveStatus)
-├── scene/         # Canvas, 카메라(CameraRig), 그리드·피킹(FloorGrid), 장애물, 목적지 마커, palette.ts
+├── pathfinding/   # 순수 TS: aStar.ts(8방향, 모서리 가로지르기 금지, octile), minHeap.ts
+├── simulation/    # motion.ts(운동학 스텝), route.ts(경로 추종·재탐색 규칙), useSimulation.ts(공유 상태 훅), types.ts
+├── scene/         # Canvas, 카메라(CameraRig), 그리드·피킹(FloorGrid), 장애물, 경로선(PathLine), 목적지 마커, palette.ts
 ├── robot/         # 로봇 모델(RobotPlaceholder), 이동 제어(RobotController)
 └── ui/            # 2D 오버레이: TopBar, EditToolbar
 ```
 
-상태는 `App.tsx`의 React state(지도, 목적지, 편집 모드, 주행 상태)와 매 프레임 갱신되는 `poseRef`에 있다.
-향후 필요할 때 추가: `pathfinding/`(A\*, Phase 3). 공유 상태가 복잡해지면 Zustand 검토.
+시뮬레이션 상태(지도, 목적지, 경로, 진행 인덱스, 주행 상태)는 `useSimulation` 훅에 있고, 매 프레임 바뀌는 로봇 자세는 `poseRef`(ref)에 둔다.
+Phase 4 대시보드가 같은 상태를 여러 곳에서 읽게 되면 Zustand 도입을 검토한다.
 
 ## 코딩 컨벤션
 
@@ -94,7 +95,7 @@ src/
    - Orchestrator: 공통 타입·좌표계, 설정, 기본 로봇 이동, 통합, Git
    - Navigation: 격자 지도 자료구조, 좌표 변환, 장애물 관리, 테스트
    - 3D Simulation: 바닥 그리드, 장애물 렌더링, 목적지 마커, 카메라 조작
-3. **Phase 3 — 자율주행 알고리즘**: A\*, 장애물 회피 경로, 경로 시각화, 경로 추종 이동, 장애물 변경 시 재탐색, 도착 판단, 경로 없음 처리, 단위 테스트
+3. **Phase 3 — 자율주행 알고리즘** ✅: A\*, 장애물 회피 경로, 경로 시각화, 경로 추종 이동, 장애물 변경 시 재탐색, 도착 판단, 경로 없음 처리, 단위 테스트
 4. **Phase 4 — 관제 대시보드**: 현재 위치, 목적지, 주행 상태, 이동 거리·시간, 주행 시작/정지, 목적지 재설정, 반응형, Humanize UI 기반 디자인 개선
 5. **Phase 5 — 시각적 완성도·최적화**: 환경·로봇 디테일, 이동 애니메이션, 카메라 동작, UI 정리, 렌더링 성능, 번들 분할, 리팩터링, README 보강
 6. **Phase 6 — AI·ML 확장 검토**: 강화학습 회피, 규칙 기반 vs 학습 정책 비교, 성공률·충돌·거리 분석 (실제 학습 전에는 AI 기능이라 주장하지 않는다)
@@ -103,11 +104,12 @@ src/
 
 ## 현재 상태 · 다음 작업
 
-- **현재:** Phase 2 완료, Phase 3 시작 전 (사용자 확인 대기).
-  - 목적지 모드: 셀 클릭 → 로봇이 **직선**으로 이동. 직선 위에 장애물이 있으면 앞에서 멈추고 `blocked`, 장애물을 치우면 재개.
-  - 장애물 모드: 셀 클릭으로 추가/제거 (로봇이 있는 셀·목적지 셀은 불가).
-- **다음:** Phase 3 — `src/pathfinding/aStar.ts`(+테스트) → 경로 시각화 → RobotController를 경로 웨이포인트 추종으로 변경 → 장애물 변경 시 재탐색 → 경로 없음 처리.
-- **알려진 사항:** 프로덕션 번들이 단일 청크 약 1.2MB(gzip 약 320KB) — Phase 5 번들 분할 대상. 장애물 색 대비, 모바일 세로 화면의 평평한 카메라 각도, 로봇 크기는 Phase 5 시각 개선 때 재검토. R3F가 `THREE.Clock` deprecation 경고를 콘솔에 출력함(라이브러리 내부, 기능 영향 없음).
+- **현재:** Phase 3 완료, Phase 4 시작 전 (사용자 확인 대기).
+  - 목적지 클릭 → A\*(8방향, 모서리 가로지르기 금지) 경로 계산·표시 → 셀 중심 웨이포인트 추종 → 도착 시 `arrived`.
+  - 재탐색: 추가된 장애물이 남은 경로를 막을 때, 장애물이 제거될 때, 목적지가 `unreachable`일 때. 출발점은 로봇이 향하던 웨이포인트(주행 중 급정지 방지).
+  - 경로 없음: `unreachable` + 목적지 마커 경고색. 로봇이 차지할 수 있는 셀(현재 셀, 현재 구간 양 끝, 대각 구간의 모서리 셀)과 목적지에는 장애물을 놓을 수 없다.
+- **다음:** Phase 4 — 관제 대시보드(현재 위치, 목적지, 주행 상태, 이동 거리·시간, 시작/정지, 목적지 재설정, 반응형). Humanize UI 검토·승인 후 적용.
+- **알려진 사항:** 프로덕션 번들이 단일 청크 약 1.2MB(gzip 약 320KB) — Phase 5 번들 분할 대상. 장애물 색 대비, 모바일 세로 화면의 평평한 카메라 각도, 로봇 크기, 웨이포인트마다 45° 꺾일 때의 짧은 제자리 회전은 Phase 5 시각 개선 때 재검토. R3F가 `THREE.Clock` deprecation 경고를 콘솔에 출력함(라이브러리 내부, 기능 영향 없음).
 
 ## 멀티에이전트 오케스트레이션
 
