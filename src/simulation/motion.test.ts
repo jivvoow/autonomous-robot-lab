@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { headingTo, normalizeAngle, stepToward, type Pose } from './motion'
+import { followPath, headingTo, normalizeAngle, stepToward, type Pose } from './motion'
 
 const LIMITS = { maxSpeed: 1, maxTurnRate: Math.PI }
 const DT = 1 / 60
@@ -89,5 +89,51 @@ describe('stepToward', () => {
   it('takes about distance / speed when facing the target', () => {
     const { steps } = run({ x: 0, z: 0, heading: 0 }, { x: 0, z: 3 })
     expect(steps * DT).toBeCloseTo(3, 1)
+  })
+})
+
+describe('followPath', () => {
+  const spec = { cols: 6, rows: 6, cellSize: 0.5 }
+  const path = [
+    { col: 0, row: 0 },
+    { col: 1, row: 1 },
+    { col: 2, row: 1 },
+  ]
+  const startPose = { x: -1.25, z: -1.25, heading: 0 }
+
+  it('does nothing once the path is finished', () => {
+    const state = { pose: startPose, next: path.length }
+    expect(followPath(spec, path, state, LIMITS, DT)).toEqual({
+      state,
+      moved: 0,
+      active: false,
+      reachedWaypoint: false,
+    })
+  })
+
+  it('reaches every waypoint in order and ends on the last cell center', () => {
+    let state = { pose: startPose, next: 0 }
+    const reached: number[] = []
+    let distance = 0
+    for (let i = 0; i < 2000 && state.next < path.length; i++) {
+      const step = followPath(spec, path, state, LIMITS, DT)
+      distance += step.moved
+      state = step.state
+      if (step.reachedWaypoint) reached.push(state.next)
+    }
+    expect(reached).toEqual([1, 2, 3])
+    expect(state.pose.x).toBe(-0.25)
+    expect(state.pose.z).toBe(-0.75)
+    // Planned length is √2 + 1 cells; the turn-in-place rule keeps the driven distance close to it.
+    expect(distance).toBeGreaterThanOrEqual((Math.SQRT2 + 1) * 0.5 - 1e-9)
+    expect(distance).toBeLessThan((Math.SQRT2 + 1) * 0.5 * 1.05)
+  })
+
+  it('reports turning without moving as active', () => {
+    const behind = [{ col: 0, row: 0 }, { col: 0, row: 0 }]
+    const state = { pose: { x: -1.25, z: -1.0, heading: 0 }, next: 0 }
+    const step = followPath(spec, behind, state, LIMITS, DT)
+    expect(step.moved).toBe(0)
+    expect(step.active).toBe(true)
   })
 })

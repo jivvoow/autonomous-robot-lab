@@ -1,4 +1,4 @@
-import type { WorldPoint } from '../map/coordinates'
+import { cellToWorld, type GridCell, type GridSpec, type WorldPoint } from '../map/coordinates'
 
 /*
  * Kinematic motion for the virtual robot — not a physics model.
@@ -26,6 +26,9 @@ export interface MotionStep {
   readonly pose: Pose
   readonly arrived: boolean
 }
+
+/** Motion limits of the virtual robot, shared by the 3D view and headless runs. */
+export const ROBOT_LIMITS: MotionLimits = { maxSpeed: 1.2, maxTurnRate: 3.5 }
 
 /** Beyond this heading error the robot stops and turns in place instead of driving an arc. */
 const TURN_IN_PLACE_ANGLE = (35 * Math.PI) / 180
@@ -80,5 +83,46 @@ export function stepToward(
       heading,
     },
     arrived: false,
+  }
+}
+
+export interface FollowState {
+  readonly pose: Pose
+  /** Index of the waypoint being driven toward; `path.length` once the path is finished. */
+  readonly next: number
+}
+
+export interface FollowStep {
+  readonly state: FollowState
+  /** Distance moved during this step, in meters. */
+  readonly moved: number
+  /** True when the step changed the pose at all (moved or turned). */
+  readonly active: boolean
+  /** True when this step reached a waypoint (`state.next` advanced). */
+  readonly reachedWaypoint: boolean
+}
+
+/**
+ * Advances a robot along a cell path for `dt` seconds: one `stepToward` toward the
+ * current waypoint's cell center, advancing to the next waypoint on arrival.
+ * Leftover time after reaching a waypoint is not carried over to the next one.
+ */
+export function followPath(
+  spec: GridSpec,
+  path: readonly GridCell[],
+  state: FollowState,
+  limits: MotionLimits,
+  dt: number,
+): FollowStep {
+  if (state.next >= path.length) {
+    return { state, moved: 0, active: false, reachedWaypoint: false }
+  }
+  const step = stepToward(state.pose, cellToWorld(spec, path[state.next]), limits, dt)
+  const moved = Math.hypot(step.pose.x - state.pose.x, step.pose.z - state.pose.z)
+  return {
+    state: { pose: step.pose, next: step.arrived ? state.next + 1 : state.next },
+    moved,
+    active: moved > 0 || step.pose.heading !== state.pose.heading,
+    reachedWaypoint: step.arrived,
   }
 }
