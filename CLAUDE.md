@@ -102,7 +102,9 @@ data/       # 커밋된 데이터셋 (수정 금지, 다시 생성만)
 - 강조색(accent, `#3ddbc3`)은 상태·인터랙션 신호에만 아껴 쓴다.
 - 데이터·라벨은 `font-mono`, 작은 대문자 + 넓은 자간.
 - UI 오버레이는 캔버스 조작을 막지 않도록 `pointer-events-none`을 기본으로 하고, 조작이 필요한 요소에만 다시 켠다.
-- 카드·텍스트·장식을 늘리기보다 정리한다. 모바일(≥390px)과 데스크톱을 함께 확인한다.
+- 카드·텍스트·장식을 늘리기보다 정리한다.
+- **지원 화면:** 노트북·데스크톱(1920×1080, 1440×900, 1366×768, 1280×720). 모바일 전용 UI와 실기기 테스트는 범위 밖이다(사용자 결정, Phase 9).
+- **레이아웃 영역 계약:** 상단 바 56px, 하단 툴바+안내 96px, 오른쪽 텔레메트리 패널 312px(≥1280px). `CameraRig.tsx` 상단 상수와 UI가 이 값을 공유하므로 한쪽을 바꾸면 다른 쪽도 맞춘다.
 - `prefers-reduced-motion`을 존중한다.
 - 시각 효과를 위해 알고리즘 동작(경로, 위치, 상태 값)을 왜곡하지 않는다.
 - **Humanize UI**: 사용자 승인 후 `.claude/skills/humanize-ui/`에 프로젝트 스킬로 설치했다 (`umitkaanusta/humanize-ui` @29f3eb9, MIT). UI 작업 시 읽고 따른다. 브리프는 **Operational console**: 기존 토큰 유지, 강조색은 상태 신호에만, 값은 mono + tabular-nums, 모션은 거의 없음(최대 120–240ms, `cubic-bezier(.2,.8,.2,1)`). 렌더 스크린샷으로 AI 티 점검(그라데이션·글로우·카드 남발·과한 라운드)을 통과해야 한다. 외부 컴포넌트 라이브러리는 추가하지 않는다.
@@ -127,19 +129,19 @@ data/       # 커밋된 데이터셋 (수정 금지, 다시 생성만)
 6. **Phase 6 — 자동 실험 플랫폼** ✅: 시드 고정 지도 생성기(20×20·50×50·100×100, 장애물 밀도 5~40%), Dijkstra·Weighted A\*, 공통 탐색 인터페이스, `nodes_expanded`/`nodes_generated` 계측, `npm run bench`(Node, tsx), 워밍업·반복 측정, 데이터셋 생성
 7. **Phase 7 — 데이터 분석** ✅: Python(Pandas) EDA, 알고리즘·밀도·지도 크기별 비교, 분포·분위수·신뢰구간, 차트, 실제 결과 기반 보고서
 8. **Phase 8 — 인터랙티브 분석 대시보드** ✅: Simulation / Experiments / Analytics 화면 분리, 실험 설정·실행(Web Worker), SVG 차트, 필터, CSV 다운로드
-9. **Phase 9 — 시각 완성도·성능**: UI 정리, 3D 렌더링 성능, 번들 분할, 애니메이션 품질, 테스트 강화, 포트폴리오 공개 준비
+9. **Phase 9 — 시각 완성도·성능** ✅: UI 정리, 3D 렌더링 성능, 번들 분할, 애니메이션 품질, 테스트 강화, 포트폴리오 공개 준비
 10. **Phase 10 — AI·ML 확장 검토**: 강화학습 정책 vs 규칙 기반 비교 (실제 학습 전에는 AI 기능이라 주장하지 않는다)
 
 기능 구현과 UI 개발은 명확히 구분해서 작업한다.
 
 ## 현재 상태 · 다음 작업
 
-- **현재:** Phase 8 완료, Phase 9 시작 전 (사용자 확인 대기).
-  - 뷰: Simulation(기본, 항상 마운트, 숨겨지면 frameloop 'never'), Experiments·Analytics(lazy chunk, 첫 방문 후 마운트 유지 → 실행 중인 실험이 탭 전환에도 유지).
-  - Analytics 숫자는 `summarize()`가 데이터에서 계산한다. 커밋된 데이터셋에 대해 Python `analysis/results`와 유효숫자 6자리 일치를 테스트로 고정했다(`aggregate.test.ts`).
-  - 벤치마크 배치 보정은 b8e6c18부터 "두 배씩 늘리기" 방식. 데이터셋 v1은 이전 방식(1회 탐색 보정)으로 측정됐고 그 사실은 experiment.json의 커밋으로 추적된다.
-- **다음:** Phase 9 — 시각 완성도·성능: 3D 번들(three.js, 메인 청크 약 1.2MB) 분할, 장애물 대비·로봇 디테일·웨이포인트 회전, 1280×720 하단 겹침, 실제 모바일 기기 점검, (선택) 새 보정 방식으로 데이터셋 v2.
-- **알려진 사항:** 프로덕션 번들이 단일 청크 약 1.2MB(gzip 약 320KB) — Phase 9 번들 분할 대상. 장애물 색 대비, 모바일 세로 화면의 평평한 카메라 각도, 로봇 크기, 웨이포인트마다 45° 꺾일 때의 짧은 제자리 회전은 Phase 9 시각 개선 때 재검토. R3F가 `THREE.Clock` deprecation 경고를 콘솔에 출력함(라이브러리 내부, 기능 영향 없음).
+- **현재:** Phase 9 완료, Phase 10 검토 전 (사용자 확인 대기).
+  - 3D 장면(three.js·R3F)은 `scene/SimulationScene.tsx` 경계로 별도 청크이며 index.html에서 modulepreload한다. React.lazy/Suspense를 쓰지 않는다(React의 Suspense reveal throttling이 첫 3D 프레임을 ~170ms 늦췄음).
+  - 렌더링된 로봇은 `robot/displaySmoothing.ts`의 표시용 자세를 따른다. 텔레메트리·데이터는 항상 `poseRef`(운동학 자세)를 쓴다. 운동학(`simulation/motion.ts`)을 바꾸면 커밋된 데이터셋 재현성이 깨진다.
+  - `robot-lab:scene-ready` User Timing 마크로 3D 준비 시점을 측정한다.
+- **다음:** Phase 10 — AI·ML 확장 검토(사용자 결정 필요). 선택 과제: 새 보정 방식으로 데이터셋 v2.
+- **알려진 사항:** 3D 청크는 972 kB(gzip 259 kB)이며 대부분 three.js(565 kB)·React Three Fiber(163 kB)다. 첫 화면에 필요하므로 크기 자체는 줄이지 않았다. 운동학상 45° 꺾임에서의 짧은 제자리 회전은 그대로이고(데이터 일관성), 화면에서만 부드럽게 보간한다. R3F가 `THREE.Clock` deprecation 경고를 콘솔에 출력함(라이브러리 내부, 기능 영향 없음).
 
 ## 멀티에이전트 오케스트레이션
 
