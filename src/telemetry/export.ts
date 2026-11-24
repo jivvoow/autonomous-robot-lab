@@ -39,9 +39,14 @@ export function buildDataset(
 }
 
 export function datasetToJson(dataset: DriveDataset): string {
+  return toStrictJson(dataset)
+}
+
+/** Pretty-printed JSON (2 spaces) that throws on non-finite numbers. */
+export function toStrictJson(value: unknown): string {
   // JSON.stringify would silently turn NaN/Infinity into null; refuse instead.
   return JSON.stringify(
-    dataset,
+    value,
     (key, value: unknown) => {
       if (typeof value === 'number' && !Number.isFinite(value)) {
         throw new RangeError(`Non-finite number in field "${key}": ${value}`)
@@ -63,7 +68,8 @@ function formatField(value: unknown, column: string): string {
   throw new TypeError(`Unsupported value in column "${column}": ${String(value)}`)
 }
 
-function toCsv<T>(rows: readonly T[], columns: readonly (keyof T & string)[]): string {
+/** CSV with a header row; one line per row with the given columns in order (other keys are omitted). */
+export function toCsv<T>(rows: readonly T[], columns: readonly (keyof T & string)[]): string {
   const lines = [columns.map((column) => formatField(column, 'header')).join(',')]
   for (const row of rows) lines.push(columns.map((column) => formatField(row[column], column)).join(','))
   return lines.join('\n') + '\n'

@@ -65,8 +65,10 @@ export interface ExperimentRecord {
   readonly config: BenchmarkConfig
   readonly environment: BenchmarkEnvironment
   readonly counts: {
+    /** All map records, including failed ones (`maps_failed` is a subset). */
     readonly maps: number
     readonly maps_failed: number
+    /** All planning rows, including error rows (`planning_errors` is a subset). */
     readonly planning_results: number
     readonly planning_errors: number
     readonly timing_samples: number
@@ -85,9 +87,10 @@ export interface MapRecord {
   readonly cell_size_m: number
   /** Target density from the design. */
   readonly obstacle_density: number
-  readonly obstacle_count: number
-  /** obstacle_count / cells. */
-  readonly actual_density: number
+  /** Null when generation failed (nothing was placed). */
+  readonly obstacle_count: number | null
+  /** obstacle_count / cells; null when generation failed. */
+  readonly actual_density: number | null
   readonly start_col: number | null
   readonly start_row: number | null
   readonly goal_col: number | null
@@ -105,13 +108,15 @@ export interface MapRecord {
 export interface PlanningRecord {
   readonly experiment_id: string
   readonly map_id: string
+  /** Seed of the map (unique per map in a design); joins rows to maps.csv even when two layouts share a map_id. */
+  readonly random_seed: number
   readonly grid_width: number
   readonly obstacle_density: number
   readonly algorithm: AlgorithmId
   /** Stable label, e.g. 'astar', 'dijkstra', 'weighted-astar-w2'. */
   readonly algorithm_key: string
-  /** Weight actually used in f = g + w·h (0 Dijkstra, 1 A*). */
-  readonly heuristic_weight: number
+  /** Weight actually used in f = g + w·h (0 Dijkstra, 1 A*); null when the configuration was rejected (error row). */
+  readonly heuristic_weight: number | null
   /** JSON string of the AlgorithmConfig. */
   readonly algorithm_parameters: string
   /** SearchTermination, or 'error' when the search threw (program error). */
@@ -131,6 +136,7 @@ export interface PlanningRecord {
   readonly optimality_gap: number | null
   /** Searches per timing batch. */
   readonly timing_iterations: number | null
+  /** Batches actually measured: 0 for error rows or searches that were not timed. */
   readonly timing_repeats: number
   /** Summary of the raw per-search times in timings.csv (ms). Null when not timed. */
   readonly planning_time_ms_median: number | null
@@ -143,6 +149,8 @@ export interface PlanningRecord {
 export interface TimingSample {
   readonly experiment_id: string
   readonly map_id: string
+  /** Seed of the map; see PlanningRecord.random_seed. */
+  readonly random_seed: number
   readonly algorithm_key: string
   readonly repeat_index: number
   readonly iterations: number
