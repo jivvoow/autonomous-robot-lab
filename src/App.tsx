@@ -6,6 +6,7 @@ import { SimulationCanvas } from './scene/SimulationCanvas'
 import type { EditMode } from './simulation/types'
 import { useSimulation } from './simulation/useSimulation'
 import { EditToolbar } from './ui/EditToolbar'
+import { TelemetryPanel } from './ui/TelemetryPanel'
 import { TopBar } from './ui/TopBar'
 
 export default function App() {
@@ -41,7 +42,24 @@ export default function App() {
         </SimulationCanvas>
       </div>
       <TopBar />
-      <EditToolbar mode={mode} onModeChange={setMode} status={sim.status} />
+      <TelemetryPanel
+        status={sim.status}
+        goal={sim.goal}
+        path={sim.path}
+        progress={sim.progress}
+        events={sim.events}
+        poseRef={sim.poseRef}
+        tripRef={sim.tripRef}
+      />
+      <EditToolbar
+        mode={mode}
+        onModeChange={setMode}
+        status={sim.status}
+        hasGoal={sim.goal !== null}
+        onPause={sim.pause}
+        onResume={sim.resume}
+        onCancel={sim.cancel}
+      />
     </main>
   )
 }

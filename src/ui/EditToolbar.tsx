@@ -1,9 +1,14 @@
+import { useEffect } from 'react'
 import type { DriveStatus, EditMode } from '../simulation/types'
 
 interface EditToolbarProps {
   mode: EditMode
   onModeChange: (mode: EditMode) => void
   status: DriveStatus
+  hasGoal: boolean
+  onPause: () => void
+  onResume: () => void
+  onCancel: () => void
 }
 
 const MODES: { value: EditMode; label: string; hint: string }[] = [
@@ -11,25 +16,52 @@ const MODES: { value: EditMode; label: string; hint: string }[] = [
   { value: 'obstacle', label: 'Obstacle', hint: 'Click cells to add or remove obstacles' },
 ]
 
-const STATUS_LABEL: Record<DriveStatus, string> = {
-  idle: 'Idle',
-  moving: 'Moving',
-  paused: 'Paused',
-  arrived: 'Arrived',
-  unreachable: 'No path',
+const BUTTON =
+  'flex min-h-8 items-center gap-2 rounded px-3 font-mono text-[11px] tracking-[0.15em] uppercase transition-colors duration-150 ease-[cubic-bezier(.2,.8,.2,1)] focus-visible:outline-1 focus-visible:outline-accent motion-reduce:transition-none'
+
+const ACTION = `${BUTTON} text-muted enabled:hover:text-fg disabled:cursor-not-allowed disabled:text-subtle/70`
+
+/** Elements whose own Space handling must win over the global pause shortcut. */
+function isTypingOrControl(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  return target.closest('input, textarea, select, button, a, [role="radio"]') !== null
 }
 
-const STATUS_DOT: Record<DriveStatus, string> = {
-  idle: 'bg-subtle',
-  moving: 'bg-accent',
-  paused: 'bg-muted',
-  arrived: 'bg-fg',
-  unreachable: 'bg-warn',
+function isTyping(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return target.isContentEditable || target.closest('input, textarea, select') !== null
 }
 
-/** Bottom toolbar: chooses what a grid click does and shows the robot's drive state. */
-export function EditToolbar({ mode, onModeChange, status }: EditToolbarProps) {
+function Kbd({ children }: { children: string }) {
+  return (
+    <kbd className="hidden rounded-sm border border-line px-1 font-mono text-[10px] tracking-normal text-subtle normal-case md:inline">
+      {children}
+    </kbd>
+  )
+}
+
+/** Bottom toolbar: chooses what a grid click does and pauses, resumes or cancels the drive. */
+export function EditToolbar({ mode, onModeChange, status, hasGoal, onPause, onResume, onCancel }: EditToolbarProps) {
   const hint = MODES.find((m) => m.value === mode)?.hint
+  const canToggle = status === 'moving' || status === 'paused'
+  const isPaused = status === 'paused'
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.key === ' ' && !isTypingOrControl(event.target)) {
+        if (status === 'moving') onPause()
+        else if (status === 'paused') onResume()
+        else return
+        event.preventDefault()
+      } else if (event.key === 'Escape' && !isTyping(event.target) && hasGoal) {
+        onCancel()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [status, hasGoal, onPause, onResume, onCancel])
 
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 px-4 pb-5 sm:pb-8">
@@ -46,9 +78,7 @@ export function EditToolbar({ mode, onModeChange, status }: EditToolbarProps) {
                 role="radio"
                 aria-checked={active}
                 onClick={() => onModeChange(m.value)}
-                className={`rounded px-3 py-1.5 font-mono text-[11px] tracking-[0.15em] uppercase transition-colors focus-visible:outline-1 focus-visible:outline-accent ${
-                  active ? 'bg-elevated text-fg' : 'text-muted hover:text-fg'
-                }`}
+                className={`${BUTTON} ${active ? 'bg-elevated text-fg' : 'text-muted hover:text-fg'}`}
               >
                 {m.label}
               </button>
@@ -58,13 +88,28 @@ export function EditToolbar({ mode, onModeChange, status }: EditToolbarProps) {
 
         <span className="mx-1 h-5 w-px bg-line" aria-hidden />
 
-        <p
-          className="flex min-w-24 items-center gap-2 px-2 font-mono text-[11px] tracking-[0.15em] text-muted uppercase"
-          aria-live="polite"
+        <button
+          type="button"
+          disabled={!canToggle}
+          onClick={isPaused ? onResume : onPause}
+          aria-keyshortcuts="Space"
+          title={isPaused ? 'Resume (Space)' : 'Pause (Space)'}
+          className={`${ACTION} min-w-[5.5rem] justify-center md:min-w-[7.5rem]`}
         >
-          <span className={`size-1.5 rounded-full ${STATUS_DOT[status]}`} aria-hidden />
-          {STATUS_LABEL[status]}
-        </p>
+          {isPaused ? 'Resume' : 'Pause'}
+          <Kbd>Space</Kbd>
+        </button>
+        <button
+          type="button"
+          disabled={!hasGoal}
+          onClick={onCancel}
+          aria-keyshortcuts="Escape"
+          title="Cancel goal (Esc)"
+          className={ACTION}
+        >
+          Cancel
+          <Kbd>Esc</Kbd>
+        </button>
       </div>
     </div>
   )
