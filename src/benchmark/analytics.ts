@@ -91,7 +91,10 @@ export interface AnalyticsSummary {
   /** Available filter values present in the data (sorted). */
   readonly available: { readonly gridSizes: number[]; readonly densities: number[]; readonly algorithmKeys: string[] }
   readonly reachability: ReachabilityCell[]
-  /** For every non-Dijkstra algorithm: per (size, density), per size (density null), and pooled (both null). */
+  /**
+   * For every non-Dijkstra algorithm: per (size, density), per size (density null),
+   * per density with the filtered sizes pooled (size null), and fully pooled (both null).
+   */
   readonly ratios: RatioCell[]
   /** Per algorithm: per size and pooled. */
   readonly quality: QualityCell[]
