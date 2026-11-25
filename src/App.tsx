@@ -87,7 +87,11 @@ export default function App() {
   return (
     <main className="relative h-full w-full overflow-hidden bg-base">
       <div className="absolute inset-0" hidden={!simulationActive}>
-        {sceneLoaded && SimulationScene && <SimulationScene canvas={canvasProps} robot={robotProps} />}
+        {sceneLoaded && SimulationScene && <SimulationScene
+            canvas={canvasProps}
+            robot={robotProps}
+            showObservationWindow={sim.planner === 'mlp_policy'}
+          />}
       </div>
       <TopBar view={view} onViewChange={openView} />
       {simulationActive && (
@@ -103,6 +107,9 @@ export default function App() {
             onExport={(format) => downloadDriveDataset(sim.exportDataset(), format, compactTimestamp(new Date()))}
             poseRef={sim.poseRef}
             tripRef={sim.tripRef}
+            planner={sim.planner}
+            policyStatus={sim.policyStatus}
+            onSelectPlanner={sim.selectPlanner}
           />
           <EditToolbar
             mode={mode}
