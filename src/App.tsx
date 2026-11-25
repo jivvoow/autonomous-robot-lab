@@ -109,6 +109,8 @@ export default function App() {
             onModeChange={setMode}
             status={sim.status}
             hasGoal={sim.goal !== null}
+            obstacleCount={obstacles.length}
+            onClearObstacles={sim.clearObstacles}
             onPause={sim.pause}
             onResume={sim.resume}
             onCancel={sim.cancel}

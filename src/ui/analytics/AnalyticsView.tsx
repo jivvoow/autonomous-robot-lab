@@ -41,7 +41,7 @@ function Provenance({ data }: { data: ExperimentData }) {
   // `data` is set in mono (ids, timestamps, versions, hashes, numbers); `before`/`after` are words in sans.
   const parts: { before?: string; data?: string; after?: string; title?: string }[] = [
     { data: experiment.config.experiment_id },
-    { data: formatTimestamp(experiment.started_at), title: `started ${experiment.started_at}, finished ${experiment.finished_at}` },
+    { data: formatTimestamp(experiment.started_at), title: `시작 ${experiment.started_at}, 종료 ${experiment.finished_at}` },
   ]
   if (env.node_version) parts.push({ before: 'Node ', data: env.node_version })
   if (env.os) parts.push({ before: env.os })
@@ -53,7 +53,7 @@ function Provenance({ data }: { data: ExperimentData }) {
   parts.push({ data: String(experiment.config.timing_repeats), after: ' timing repeats' })
   return (
     // Items wrap as whole units, so a value like the seed never splits from its label.
-    <p className="flex flex-wrap gap-x-2 text-xs leading-5 text-muted">
+    <p className="flex flex-wrap gap-x-2 text-[13px] leading-5 text-muted">
       {parts.map((part, i) => (
         <span key={i} title={part.title} className="whitespace-nowrap">
           {i > 0 && (
@@ -62,7 +62,7 @@ function Provenance({ data }: { data: ExperimentData }) {
             </span>
           )}
           {part.before}
-          {part.data && <span className="font-mono text-[11px] tabular-nums">{part.data}</span>}
+          {part.data && <span className="font-mono text-xs tabular-nums">{part.data}</span>}
           {part.after}
         </span>
       ))}
@@ -74,25 +74,25 @@ function Counts({ summary, updating }: { summary: AnalyticsSummary; updating: bo
   const c = summary.counts
   const item = (value: number, label: string, tone = 'text-fg') => (
     <span>
-      <span className={`${tone} font-mono text-[11px] tabular-nums`}>{formatCount(value)}</span> {label}
+      <span className={`${tone} font-mono text-xs tabular-nums`}>{formatCount(value)}</span> {label}
     </span>
   )
   return (
-    <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+    <p className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
       {item(c.maps, 'maps')}
       {c.mapsFailed > 0 && item(c.mapsFailed, 'failed', 'text-danger')}
       {item(c.reachableMaps, 'reachable')}
       {item(c.planningRows, 'planning rows')}
       {item(c.planningErrors, c.planningErrors === 1 ? 'error' : 'errors', c.planningErrors > 0 ? 'text-danger' : 'text-fg')}
       <span>
-        <span className="font-mono text-[11px] tabular-nums">
+        <span className="font-mono text-xs tabular-nums">
           <span className="text-fg">{formatCount(c.drivesArrived)}</span>/{formatCount(c.drives)}
         </span>{' '}
         A* drives arrived
       </span>
       {updating && (
         <span role="status" className="text-subtle">
-          Updating…
+          갱신 중…
         </span>
       )}
     </p>
@@ -102,7 +102,7 @@ function Counts({ summary, updating }: { summary: AnalyticsSummary; updating: bo
 function Downloads({ data }: { data: ExperimentData }) {
   if (data.source === 'committed') {
     return (
-      <ul className="flex flex-wrap items-center" aria-label="Download dataset files">
+      <ul className="flex flex-wrap items-center" aria-label="데이터셋 파일 다운로드">
         {Object.entries(COMMITTED_DATASET_FILES).map(([name, url]) => (
           <li key={name}>
             <a href={url} download={name} className={FILE_BUTTON}>
@@ -117,7 +117,7 @@ function Downloads({ data }: { data: ExperimentData }) {
   if (!files) return null
   const id = data.experiment.config.experiment_id
   return (
-    <ul className="flex flex-wrap items-center" aria-label="Download run files">
+    <ul className="flex flex-wrap items-center" aria-label="결과 파일 다운로드">
       {Object.entries(files).map(([name, content]) => (
         <li key={name}>
           <button type="button" onClick={() => downloadText(`${id}-${name}`, content, mimeTypeOf(name))} className={FILE_BUTTON}>
@@ -185,7 +185,7 @@ function AlgorithmChipLabel({ algorithmKey }: { algorithmKey: string }) {
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-6 text-xs text-muted">{children}</p>
+  return <p className="py-6 text-[13px] text-muted">{children}</p>
 }
 
 /** Filters, counts and the three charts for one dataset. Keyed by dataset so filters reset on a source change. */
@@ -253,7 +253,7 @@ function Dashboard({ data }: { data: ExperimentData }) {
           frame={{
             title: 'Reachability by obstacle density',
             caption:
-              'Share of generated maps whose random start and goal are connected, from the Dijkstra reference search. Points: rate; whiskers: 95% Wilson interval; n: maps per point.',
+              '생성된 지도 중 무작위 시작점과 목표가 연결된 비율입니다 (Dijkstra 참조 탐색 기준). 점은 비율, 수염은 95% Wilson 구간, n은 점마다의 지도 수입니다.',
           }}
           cells={summary.reachability}
           sizes={sizes}
@@ -264,10 +264,10 @@ function Dashboard({ data }: { data: ExperimentData }) {
           <RatioCharts
             frame={{
               title: 'Work relative to Dijkstra',
-              caption: `Per reachable map, ${metric === 'nodesExpanded' ? 'nodes expanded' : 'median planning time'} of the algorithm ÷ Dijkstra on the same map; points are the median of those per-map ratios, whiskers a 95% bootstrap CI. Below the dashed line = less work than Dijkstra. Log scale; "All" pools the selected densities, "All sizes" the selected grid sizes.`,
+              caption: `도달 가능한 지도마다 알고리즘의 ${metric === 'nodesExpanded' ? '확장 노드 수' : '계획 시간 중앙값'}을 같은 지도의 Dijkstra 값으로 나눴습니다. 점은 지도별 비율의 중앙값, 수염은 95% bootstrap CI입니다. 점선 아래면 Dijkstra보다 작업량이 적습니다. 로그 스케일이며, "All"은 선택한 밀도를, "All sizes"는 선택한 격자 크기를 합친 값입니다.`,
               controls: (
                 <Segmented<Metric>
-                  label="Ratio metric"
+                  label="비율 지표"
                   value={metric}
                   onChange={setMetric}
                   options={[
@@ -285,8 +285,8 @@ function Dashboard({ data }: { data: ExperimentData }) {
           />
         ) : (
           <section className="border-t border-line pt-5 pb-8 first:border-t-0">
-            <h3 className="text-sm font-medium text-fg">Work relative to Dijkstra</h3>
-            <Empty>No paired ratios for this selection: select at least one algorithm other than Dijkstra, and a condition with reachable maps.</Empty>
+            <h3 className="text-[15px] font-medium text-fg">Work relative to Dijkstra</h3>
+            <Empty>이 선택에는 비교할 비율이 없습니다. Dijkstra 외 알고리즘을 하나 이상, 도달 가능한 지도가 있는 조건과 함께 선택하세요.</Empty>
           </section>
         )}
 
@@ -295,15 +295,15 @@ function Dashboard({ data }: { data: ExperimentData }) {
             frame={{
               title: 'Path quality',
               caption:
-                'On reachable maps of the selected sizes and densities: share of paths whose cost exceeds the Dijkstra optimum by more than 1e-9, and the optimality gap (cost − optimum) ÷ optimum. Dijkstra is the reference and is not shown.',
+                '선택한 크기·밀도의 도달 가능한 지도에서, 경로 비용이 Dijkstra 최적값을 1e-9보다 크게 넘는 비율과 최적성 격차 (비용 − 최적값) ÷ 최적값입니다. Dijkstra는 기준이라 표시하지 않습니다.',
             }}
             cells={summary.quality.filter((c) => c.gridSize === null || sizes.includes(c.gridSize))}
             algorithmKeys={compared}
           />
         ) : (
           <section className="border-t border-line pt-5 pb-8 first:border-t-0">
-            <h3 className="text-sm font-medium text-fg">Path quality</h3>
-            <Empty>No reachable maps with a non-Dijkstra algorithm in this selection.</Empty>
+            <h3 className="text-[15px] font-medium text-fg">Path quality</h3>
+            <Empty>이 선택에는 Dijkstra 외 알고리즘을 실행한 도달 가능 지도가 없습니다.</Empty>
           </section>
         )}
       </div>
@@ -349,7 +349,7 @@ export function AnalyticsView({ browserRun }: AnalyticsViewProps) {
       <div className={`${PAGE_COLUMN} pt-5 pb-16 sm:pt-6`}>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <Segmented<Source>
-            label="Data source"
+            label="데이터 소스"
             value={activeSource}
             onChange={setSource}
             options={[
@@ -358,7 +358,7 @@ export function AnalyticsView({ browserRun }: AnalyticsViewProps) {
                 value: 'browser',
                 label: 'Browser run',
                 disabled: !browserRun,
-                title: browserRun ? undefined : 'Run an experiment in the Experiments view first',
+                title: browserRun ? undefined : 'Experiments에서 먼저 실험을 실행하세요',
               },
             ]}
           />
@@ -369,8 +369,8 @@ export function AnalyticsView({ browserRun }: AnalyticsViewProps) {
           {data ? (
             <Provenance data={data} />
           ) : committed.status === 'error' ? (
-            <div role="alert" className="flex flex-wrap items-center gap-x-3 text-xs text-danger">
-              <span>Could not load the committed dataset: {committed.message}</span>
+            <div role="alert" className="flex flex-wrap items-center gap-x-3 text-[13px] text-danger">
+              <span>커밋된 데이터셋을 불러오지 못했습니다: {committed.message}</span>
               <button
                 type="button"
                 onClick={() => {
@@ -379,19 +379,19 @@ export function AnalyticsView({ browserRun }: AnalyticsViewProps) {
                 }}
                 className={QUIET_BUTTON}
               >
-                Retry
+                다시 시도
               </button>
             </div>
           ) : (
-            <p className="text-xs text-muted" role="status">
-              Loading the committed dataset…
+            <p className="text-[13px] text-muted" role="status">
+              커밋된 데이터셋을 불러오는 중…
             </p>
           )}
         </div>
 
         {data && shownData !== data && (
-          <p role="status" className="mt-1 text-xs text-muted">
-            Computing summary…
+          <p role="status" className="mt-1 text-[13px] text-muted">
+            요약 계산 중…
           </p>
         )}
         {shownData && (
@@ -401,10 +401,10 @@ export function AnalyticsView({ browserRun }: AnalyticsViewProps) {
         )}
 
         <div className="mt-2 border-t border-line pt-4">
-          <p className="max-w-3xl text-xs leading-5 text-muted">
-          Planning times are relative: they come from one device in one run, so compare algorithms within a dataset, not
-          across machines or runs. Node counts and path costs are deterministic. Full analysis with all checks:{' '}
-          <a href={RESULTS_DOC_URL} target="_blank" rel="noreferrer" className={`rounded-sm font-mono text-[11px] text-fg underline decoration-line underline-offset-2 hover:decoration-muted ${FOCUS}`}>
+          <p className="max-w-3xl text-[13px] leading-6 text-muted">
+          계획 시간은 상대값입니다. 한 기기의 한 실행에서 잰 값이므로 같은 데이터셋 안에서 알고리즘끼리만 비교하고, 기기나
+          실행 사이에는 비교하지 마세요. 노드 수와 경로 비용은 결정적입니다. 모든 검증을 담은 전체 분석:{' '}
+          <a href={RESULTS_DOC_URL} target="_blank" rel="noreferrer" className={`rounded-sm font-mono text-xs text-fg underline decoration-line underline-offset-2 hover:decoration-muted ${FOCUS}`}>
             BENCHMARK_RESULTS.md
           </a>
           .

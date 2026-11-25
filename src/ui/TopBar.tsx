@@ -1,4 +1,4 @@
-import { FOCUS, LABEL } from './controls'
+import { FOCUS } from './controls'
 import type { AppView } from './views'
 
 interface TopBarProps {
@@ -28,7 +28,7 @@ export function TopBar({ view, onViewChange }: TopBarProps) {
     >
       <div className="flex min-w-0 items-center gap-2.5">
         <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
-        <h1 className="truncate text-sm font-semibold text-fg">
+        <h1 className="truncate text-[15px] font-semibold text-fg">
           Autonomous Robot Lab
         </h1>
       </div>
@@ -43,7 +43,7 @@ export function TopBar({ view, onViewChange }: TopBarProps) {
                   aria-current={active ? 'page' : undefined}
                   aria-label={v.label}
                   onClick={() => onViewChange(v.value)}
-                  className={`${LABEL} flex min-h-8 items-center rounded px-1.5 text-[13px] transition-colors duration-150 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none sm:px-3 ${FOCUS} ${
+                  className={`flex min-h-8 items-center rounded px-1.5 font-sans text-sm font-medium transition-colors duration-150 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none sm:px-3 ${FOCUS} ${
                     active ? 'bg-elevated text-fg' : 'text-muted hover:text-fg'
                   }`}
                 >

@@ -98,12 +98,12 @@ function planFrom(form: FormState): Plan {
   const seed = parseIntIn(form.seed, 0, SEED_MAX)
   const repeats = parseIntIn(form.repeats, REPEATS_RANGE.min, REPEATS_RANGE.max)
   const problems: string[] = []
-  if (form.sizes.length === 0) problems.push('Choose at least one grid size.')
-  if (form.densities.length === 0) problems.push('Choose at least one obstacle density.')
-  if (form.algorithms.length === 0) problems.push('Choose at least one algorithm.')
-  if (maps === null) problems.push(`Maps per condition must be a whole number from ${MAPS_RANGE.min} to ${MAPS_RANGE.max}.`)
-  if (seed === null) problems.push(`Seed must be a whole number from 0 to ${formatCount(SEED_MAX)}.`)
-  if (repeats === null) problems.push(`Timing repeats must be a whole number from ${REPEATS_RANGE.min} to ${REPEATS_RANGE.max}.`)
+  if (form.sizes.length === 0) problems.push('Grid size를 하나 이상 선택하세요.')
+  if (form.densities.length === 0) problems.push('Obstacle density를 하나 이상 선택하세요.')
+  if (form.algorithms.length === 0) problems.push('알고리즘을 하나 이상 선택하세요.')
+  if (maps === null) problems.push(`Maps per condition은 ${MAPS_RANGE.min}–${MAPS_RANGE.max} 사이의 정수여야 합니다.`)
+  if (seed === null) problems.push(`Seed는 0–${formatCount(SEED_MAX)} 사이의 정수여야 합니다.`)
+  if (repeats === null) problems.push(`Timing repeats는 ${REPEATS_RANGE.min}–${REPEATS_RANGE.max} 사이의 정수여야 합니다.`)
 
   const mapCount = form.sizes.length * form.densities.length * (maps ?? 0)
   const algorithms = ALGORITHMS.filter((a) => form.algorithms.includes(algorithmKey(a)))
@@ -153,14 +153,14 @@ function Field({ label, hint, htmlFor, children }: { label: string; hint?: React
         <Tag htmlFor={htmlFor} className={`${LABEL} block pt-2 text-muted`}>
           {label}
         </Tag>
-        {hint && <p className="mt-0.5 text-[11px] text-subtle">{hint}</p>}
+        {hint && <p className="mt-0.5 text-xs text-subtle">{hint}</p>}
       </div>
       <div className="min-w-0">{children}</div>
     </div>
   )
 }
 
-const INPUT = `h-8 w-28 rounded border border-line bg-surface px-2 font-mono text-xs text-fg tabular-nums ${FOCUS} aria-invalid:border-danger/70`
+const INPUT = `h-8 w-28 rounded border border-line bg-surface px-2 font-mono text-[13px] text-fg tabular-nums ${FOCUS} aria-invalid:border-danger/70`
 
 function NumberInput({ id, value, onChange, invalid }: { id: string; value: string; onChange: (v: string) => void; invalid: boolean }) {
   return (
@@ -180,9 +180,9 @@ function NumberInput({ id, value, onChange, invalid }: { id: string; value: stri
 
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-[3px]">
+    <div className="flex items-baseline justify-between gap-4 py-0.5">
       <dt className={`${LABEL} text-muted`}>{label}</dt>
-      <dd className="font-mono text-xs text-fg tabular-nums">{children}</dd>
+      <dd className="font-mono text-[13px] text-fg tabular-nums">{children}</dd>
     </div>
   )
 }
@@ -193,29 +193,29 @@ function ProgressBlock({ progress, elapsedMs, maps }: { progress: WorkerProgress
   const total = progress?.total ?? 0
   const share = total > 0 ? done / total : 0
   const phaseLabel = phase === 'warmup' ? 'Warm-up' : 'Maps'
-  const valueText = progress ? `${phaseLabel} ${done} of ${total}` : 'Starting worker'
+  const valueText = progress ? `${phaseLabel} ${done} / ${total}` : '워커 시작 중'
   return (
     <div>
-      <div className="flex items-baseline justify-between text-xs">
+      <div className="flex items-baseline justify-between text-[13px]">
         <span className="text-fg">
-          <span className="font-mono text-[11px] text-subtle tabular-nums">{phase === 'warmup' ? '1/2' : '2/2'} </span>
+          <span className="font-mono text-xs text-subtle tabular-nums">{phase === 'warmup' ? '1/2' : '2/2'} </span>
           {progress ? (
             <>
               {phaseLabel}{' '}
-              <span className="font-mono text-[11px] tabular-nums">
+              <span className="font-mono text-xs tabular-nums">
                 {formatCount(done)}
                 <span className="text-muted"> / {formatCount(total)}</span>
               </span>
             </>
           ) : (
-            'Starting worker…'
+            '워커 시작 중…'
           )}
         </span>
         <span className="font-mono text-muted tabular-nums">{formatElapsed(elapsedMs)}</span>
       </div>
       <div
         role="progressbar"
-        aria-label="Benchmark progress"
+        aria-label="벤치마크 진행률"
         aria-valuemin={0}
         aria-valuemax={total || 1}
         aria-valuenow={done}
@@ -224,8 +224,10 @@ function ProgressBlock({ progress, elapsedMs, maps }: { progress: WorkerProgress
       >
         <div className="h-full origin-left bg-accent" style={{ transform: `scaleX(${share})` }} />
       </div>
-      <p className="mt-1.5 text-[11px] text-subtle">
-        {phase === 'warmup' ? `Untimed searches to settle the JIT, then ${formatCount(maps)} maps.` : 'Each map: correctness search, timed batches, headless drive.'}
+      <p className="mt-1.5 text-xs text-subtle">
+        {phase === 'warmup'
+          ? `JIT 안정화를 위한 비측정 탐색 후 지도 ${formatCount(maps)}개를 실행합니다.`
+          : '지도마다 정확성 탐색, 시간 측정 배치, headless 주행을 차례로 실행합니다.'}
       </p>
     </div>
   )
@@ -332,7 +334,7 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
     )
   }
 
-  const runLabel = running ? 'Running…' : confirming ? `Run ${formatCount(plan.maps)} maps` : 'Run benchmark'
+  const runLabel = running ? '실행 중…' : confirming ? `지도 ${formatCount(plan.maps)}개 실행` : '벤치마크 실행'
 
   return (
     <ViewPage label="Experiments">
@@ -345,22 +347,22 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
           }}
         >
           <div className="mb-3 flex items-baseline justify-between gap-4">
-            <h2 id="experiment-form-title" className="text-sm font-medium text-fg">
+            <h2 id="experiment-form-title" className="text-[15px] font-medium text-fg">
               Navigation benchmark
             </h2>
             <button type="button" disabled={running} onClick={() => update(INITIAL_FORM)} className={`${QUIET_BUTTON} -mr-2`}>
-              Reset
+              기본값으로
             </button>
           </div>
-          <p className="mb-4 max-w-xl text-xs leading-5 text-muted">
-            Generates seeded random grid maps for every grid size × density, runs each selected planner on the same start
-            and goal, and records correctness, timing batches and a headless A* drive per map — the same runner as{' '}
-            <code className="font-mono text-[11px] text-fg">npm run bench</code>.
+          <p className="mb-4 max-w-xl text-[13px] leading-6 text-muted">
+            격자 크기 × 밀도 조합마다 seed 기반 랜덤 지도를 만들고, 선택한 플래너를 같은 시작점과 목표에서 실행합니다.
+            지도마다 정확성, 시간 측정 배치, headless A* 주행을 기록합니다.{' '}
+            <code className="font-mono text-xs text-fg">npm run bench</code>와 같은 러너를 씁니다.
           </p>
 
           <fieldset disabled={running} className="min-w-0">
-            <legend className="sr-only">Experiment configuration</legend>
-            <Field label="Grid size" hint="Cells, 0.5 m each">
+            <legend className="sr-only">실험 설정</legend>
+            <Field label="Grid size" hint="셀 수, 한 칸 0.5 m">
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Grid size">
                 {GRID_SIZES.map((size) => (
                   <Chip key={size} checked={form.sizes.includes(size)} onChange={(on) => update({ sizes: toggleIn(form.sizes, size, on) })}>
@@ -382,7 +384,7 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
                 ))}
               </div>
             </Field>
-            <Field label="Algorithms" hint="Dijkstra is the ratio baseline">
+            <Field label="Algorithms" hint="Dijkstra가 비율의 기준">
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Algorithms">
                 {ALGORITHMS.map((config) => {
                   const key = algorithmKey(config)
@@ -396,8 +398,8 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
                 })}
               </div>
               {!form.algorithms.includes('dijkstra') && form.algorithms.length > 0 && (
-                <p className="mt-2 text-xs text-muted">
-                  Without Dijkstra, Analytics can't show work ratios for this run (optimality gaps still use the reference search).
+                <p className="mt-2 text-[13px] text-muted">
+                  Dijkstra를 빼면 Analytics에서 이 실행의 작업량 비율을 볼 수 없습니다. 최적성 격차는 참조 탐색으로 계산되므로 그대로 나옵니다.
                 </p>
               )}
             </Field>
@@ -409,7 +411,7 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
                   onChange={(maps) => update({ maps })}
                   invalid={parseIntIn(form.maps, MAPS_RANGE.min, MAPS_RANGE.max) === null}
                 />
-                <span id={`${ids.maps}-range`} className="font-mono text-[11px] text-subtle tabular-nums">
+                <span id={`${ids.maps}-range`} className="font-mono text-xs text-subtle tabular-nums">
                   {MAPS_RANGE.min}–{MAPS_RANGE.max}
                 </span>
               </div>
@@ -417,8 +419,8 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
             <Field label="Seed" htmlFor={ids.seed}>
               <div className="flex items-center gap-3">
                 <NumberInput id={ids.seed} value={form.seed} onChange={(seed) => update({ seed })} invalid={parseIntIn(form.seed, 0, SEED_MAX) === null} />
-                <span id={`${ids.seed}-range`} className="text-[11px] text-subtle">
-                  Same seed → same maps
+                <span id={`${ids.seed}-range`} className="text-xs text-subtle">
+                  같은 seed → 같은 지도
                 </span>
               </div>
             </Field>
@@ -430,18 +432,18 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
                   onChange={(repeats) => update({ repeats })}
                   invalid={parseIntIn(form.repeats, REPEATS_RANGE.min, REPEATS_RANGE.max) === null}
                 />
-                <span id={`${ids.repeats}-range`} className="text-[11px] text-subtle">
-                  Batches per map × algorithm,{' '}
-                  <span className="font-mono text-[11px] tabular-nums">
+                <span id={`${ids.repeats}-range`} className="text-xs text-subtle">
+                  지도 × 알고리즘당 배치 수,{' '}
+                  <span className="font-mono text-xs tabular-nums">
                     {REPEATS_RANGE.min}–{REPEATS_RANGE.max}
                   </span>
                 </span>
               </div>
             </Field>
             <Field label="Fixed">
-              <p className="pt-1.5 text-xs leading-5 text-muted tabular-nums">
-                {FIXED.warmup_searches} warm-up searches · batch ≥ {FIXED.min_batch_ms} ms, ≤ {formatCount(FIXED.max_batch_iterations)} searches · cell{' '}
-                {FIXED.cell_size_m} m · A* drive on every map
+              <p className="pt-1.5 text-[13px] leading-5 text-muted tabular-nums">
+                warm-up 탐색 {FIXED.warmup_searches}회 · 배치 ≥ {FIXED.min_batch_ms} ms, ≤ {formatCount(FIXED.max_batch_iterations)}회 탐색 · 셀{' '}
+                {FIXED.cell_size_m} m · 모든 지도에서 A* 주행
               </p>
             </Field>
           </fieldset>
@@ -468,7 +470,7 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
             </dl>
 
             {plan.problems.length > 0 && (
-              <ul className="mt-3 space-y-0.5 text-xs text-danger">
+              <ul className="mt-3 space-y-0.5 text-[13px] text-danger">
                 {plan.problems.map((p) => (
                   <li key={p}>{p}</li>
                 ))}
@@ -476,9 +478,9 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
             )}
 
             {confirming && (
-              <p role="alert" className="mt-3 text-xs leading-5 text-fg">
-                {formatCount(plan.maps)} maps is a long run: it keeps one CPU core busy until it finishes, possibly for
-                minutes. Click again to start, or reduce the maps.
+              <p role="alert" className="mt-3 text-[13px] leading-5 text-fg">
+                지도 {formatCount(plan.maps)}개는 오래 걸립니다. 끝날 때까지 CPU 코어 하나를 계속 쓰며 몇 분이 걸릴 수
+                있습니다. 시작하려면 한 번 더 누르고, 아니면 지도 수를 줄이세요.
               </p>
             )}
 
@@ -493,12 +495,12 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
               </button>
               {running && (
                 <button type="button" onClick={() => handleRef.current?.cancel()} className={`${PRIMARY_BUTTON} bg-transparent`}>
-                  Cancel
+                  취소
                 </button>
               )}
               {confirming && !running && (
                 <button type="button" onClick={() => setConfirming(false)} className={QUIET_BUTTON}>
-                  Back
+                  돌아가기
                 </button>
               )}
             </div>
@@ -510,26 +512,26 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
                 </div>
               )}
               {run.status === 'cancelled' && (
-                <p className="mt-4 border-t border-line pt-3 text-xs text-muted">
-                  Cancelled after <span className="font-mono text-[11px] tabular-nums">{formatElapsed(run.elapsedMs)}</span>. Nothing was kept.
+                <p className="mt-4 border-t border-line pt-3 text-[13px] text-muted">
+                  <span className="font-mono text-xs tabular-nums">{formatElapsed(run.elapsedMs)}</span>에 취소했습니다. 저장된 결과는 없습니다.
                 </p>
               )}
               {run.status === 'error' && (
-                <p role="alert" className="mt-4 border-t border-line pt-3 text-xs leading-5 break-words text-danger">
-                  Run failed after <span className="font-mono text-[11px] tabular-nums">{formatElapsed(run.elapsedMs)}</span>: {run.message}
+                <p role="alert" className="mt-4 border-t border-line pt-3 text-[13px] leading-5 break-words text-danger">
+                  <span className="font-mono text-xs tabular-nums">{formatElapsed(run.elapsedMs)}</span>에 실행 실패: {run.message}
                 </p>
               )}
               {run.status === 'done' && (
                 <div className="mt-4 border-t border-line pt-3">
                   <div className="flex items-center gap-2">
                     <span className="size-1.5 rounded-full bg-accent" aria-hidden />
-                    <SectionLabel>Finished</SectionLabel>
+                    <SectionLabel>완료</SectionLabel>
                   </div>
-                  <p className="mt-1 font-mono text-[11px] break-all text-fg">{run.data.experiment.config.experiment_id}</p>
+                  <p className="mt-1 font-mono text-xs break-all text-fg">{run.data.experiment.config.experiment_id}</p>
                   <div className="mt-1.5">
                     <ResultSummary data={run.data} elapsedMs={run.elapsedMs} />
                   </div>
-                  <ul className="mt-2 -ml-2 flex flex-wrap" aria-label="Download run files">
+                  <ul className="mt-2 -ml-2 flex flex-wrap" aria-label="결과 파일 다운로드">
                     {Object.entries(run.files).map(([name, content]) => (
                       <li key={name}>
                         <button
@@ -543,17 +545,17 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
                     ))}
                   </ul>
                   <button type="button" onClick={onOpenAnalytics} className={`${PRIMARY_BUTTON} mt-3 w-full`}>
-                    Open in Analytics
+                    Analytics에서 보기
                   </button>
                 </div>
               )}
             </div>
           </div>
 
-          <p className="mt-3 text-xs leading-5 text-muted">
-            Runs in a Web Worker on this device, so the page stays usable. Browser timers are coarser than Node's, so
-            planning times are only comparable within one run. Dataset v1 in Analytics was produced with{' '}
-            <code className="font-mono text-[11px] text-fg">npm run bench</code> in Node.
+          <p className="mt-3 text-[13px] leading-6 text-muted">
+            이 기기의 Web Worker에서 실행되므로 실행 중에도 페이지를 계속 쓸 수 있습니다. 브라우저 타이머는 Node보다
+            해상도가 낮아서, 계획 시간은 같은 실행 안에서만 비교하세요. Analytics의 Dataset v1은 Node에서{' '}
+            <code className="font-mono text-xs text-fg">npm run bench</code>로 만든 데이터입니다.
           </p>
         </aside>
       </div>

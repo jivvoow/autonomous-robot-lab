@@ -6,8 +6,8 @@ import type { ReactNode } from 'react'
  * line borders, elevated = selected.
  */
 
-/** Control and label text: 12 px sans, medium weight. Colour is set per use. */
-export const LABEL = 'font-sans text-xs font-medium'
+/** Control and label text: 13 px sans, medium weight. Colour is set per use. */
+export const LABEL = 'font-sans text-[13px] font-medium'
 
 const EASE = 'transition-colors duration-150 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none'
 
@@ -17,7 +17,7 @@ export const FOCUS = 'focus-visible:outline-1 focus-visible:outline-offset-1 foc
 export const QUIET_BUTTON = `${LABEL} inline-flex min-h-8 items-center gap-1.5 rounded px-2 text-muted ${EASE} ${FOCUS} enabled:hover:text-fg hover:text-fg disabled:cursor-not-allowed disabled:text-subtle`
 
 /** Download link or button showing a literal file name, so mono like other data. */
-export const FILE_BUTTON = `inline-flex min-h-8 items-center rounded px-2 font-mono text-[11px] text-muted underline decoration-line underline-offset-2 ${EASE} ${FOCUS} hover:text-fg hover:decoration-muted`
+export const FILE_BUTTON = `inline-flex min-h-8 items-center rounded px-2 font-mono text-xs text-muted underline decoration-line underline-offset-2 ${EASE} ${FOCUS} hover:text-fg hover:decoration-muted`
 
 /** Bordered button for the one primary action of a section. */
 export const PRIMARY_BUTTON = `${LABEL} inline-flex min-h-9 items-center justify-center gap-2 rounded border border-line bg-elevated px-4 text-fg ${EASE} ${FOCUS} enabled:hover:border-muted disabled:cursor-not-allowed disabled:text-subtle`
@@ -100,7 +100,7 @@ export function Chip({
     <label
       title={title}
       className={`inline-flex cursor-pointer items-center rounded border font-mono tabular-nums ${
-        dense ? 'min-h-7 gap-1.5 px-1.5 text-[11px]' : 'min-h-8 gap-2 px-2.5 text-xs'
+        dense ? 'min-h-7 gap-1.5 px-1.5 text-xs' : 'min-h-8 gap-2 px-2.5 text-[13px]'
       } ${EASE} has-focus-visible:outline-1 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent has-disabled:cursor-not-allowed ${
         checked ? 'border-muted/60 bg-elevated text-fg' : 'border-line text-muted hover:text-fg'
       }`}
@@ -130,7 +130,7 @@ export function Chip({
 /** Small section heading in the telemetry-panel style. */
 export function SectionLabel({ children, id }: { children: ReactNode; id?: string }) {
   return (
-    <h2 id={id} className="text-xs font-semibold text-fg">
+    <h2 id={id} className="text-[13px] font-semibold text-fg">
       {children}
     </h2>
   )
@@ -138,13 +138,13 @@ export function SectionLabel({ children, id }: { children: ReactNode; id?: strin
 
 /**
  * Full-page view shell: reserves the top bar's height, then scrolls its own content
- * so the scrollbar never runs under the header.
+ * so the scrollbar never runs under the header. `break-keep` stops Korean text from breaking inside words.
  */
 export function ViewPage({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex h-full flex-col bg-base">
       <div className={TOP_BAR_SPACE} aria-hidden />
-      <section aria-label={label} className="min-h-0 flex-1 overflow-y-auto">
+      <section aria-label={label} className="min-h-0 flex-1 overflow-y-auto break-keep">
         {children}
       </section>
     </div>

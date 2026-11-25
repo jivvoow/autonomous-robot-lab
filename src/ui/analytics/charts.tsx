@@ -18,11 +18,11 @@ import { FOCUS, QUIET_BUTTON } from '../controls'
  */
 
 const FALLBACK_WIDTH = 640
-const TICK_TEXT = 'fill-muted font-mono text-[11px] tabular-nums'
+const TICK_TEXT = 'fill-muted font-mono text-xs tabular-nums'
 /** Sample-size line under each category: same size as the tick label, one step quieter in colour. */
-const N_TEXT = 'fill-subtle font-mono text-[11px] tabular-nums'
+const N_TEXT = 'fill-subtle font-mono text-xs tabular-nums'
 /** Words inside the SVG (category names, the reference line) are sans like the rest of the UI. */
-const AXIS_TEXT = 'fill-muted font-sans text-[11px]'
+const AXIS_TEXT = 'fill-muted font-sans text-xs'
 const MARKER_SIZE = 3.5
 const CAP = 3
 /** Extra gap before the pooled "All" column in the ratio chart, in bands. */
@@ -82,7 +82,7 @@ function Legend({ items }: { items: readonly SeriesStyle[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1">
       {items.map((item) => (
-        <li key={item.label} className="flex items-center gap-1.5 text-xs text-muted">
+        <li key={item.label} className="flex items-center gap-1.5 text-[13px] text-muted">
           <svg viewBox="-6 -6 12 12" className="size-3" aria-hidden>
             <Marker shape={item.marker} x={0} y={0} style={item} />
           </svg>
@@ -121,12 +121,12 @@ function ChartFrame({
   return (
     <section aria-labelledby={headingId} className="border-t border-line pt-5 pb-8 first:border-t-0">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h3 id={headingId} className="text-sm font-medium text-fg">
+        <h3 id={headingId} className="text-[15px] font-medium text-fg">
           {title}
         </h3>
         {controls}
       </div>
-      <p className="mt-1 max-w-3xl text-xs leading-5 text-muted">{caption}</p>
+      <p className="mt-1 max-w-3xl text-[13px] leading-6 text-muted">{caption}</p>
       {legend && <div className="mt-3">{legend}</div>}
       <div className="mt-3">{children}</div>
       <button
@@ -136,14 +136,14 @@ function ChartFrame({
         onClick={() => setShowTable((v) => !v)}
         className={`${QUIET_BUTTON} mt-1 -ml-2`}
       >
-        {showTable ? 'Hide table' : 'Show table'}
+        {showTable ? '표 숨기기' : '표 보기'}
       </button>
       {/* Long tables (the ratio table has ~100 rows) scroll inside a box that fits a 720 px screen with the filter bar. */}
       <div
         id={tableId}
         hidden={!showTable}
         tabIndex={showTable ? 0 : undefined}
-        aria-label={`${title} data`}
+        aria-label={`${title} 데이터 표`}
         className={`mt-2 max-h-[min(26rem,55vh)] max-w-4xl overflow-auto rounded-sm border border-line ${FOCUS}`}
       >
         {table}
@@ -152,8 +152,8 @@ function ChartFrame({
   )
 }
 
-const TH = 'sticky top-0 bg-surface px-2 py-1.5 text-left text-xs font-medium text-muted shadow-[inset_0_-1px_0_var(--color-line)]'
-const TD = 'px-2 py-1 font-mono text-xs text-fg tabular-nums whitespace-nowrap'
+const TH = 'sticky top-0 bg-surface px-2 py-1.5 text-left text-[13px] font-medium text-muted shadow-[inset_0_-1px_0_var(--color-line)]'
+const TD = 'px-2 py-1 font-mono text-[13px] text-fg tabular-nums whitespace-nowrap'
 
 function DataTable({ head, rows }: { head: readonly string[]; rows: readonly (readonly ReactNode[])[] }) {
   return (
@@ -198,7 +198,7 @@ function dodge(index: number, count: number, band: number): number {
 /* ------------------------------------------------------------------ 1. Reachability */
 
 const REACH_HEIGHT = 230
-const REACH_MARGIN = { top: 10, right: 10, bottom: 40, left: 42 }
+const REACH_MARGIN = { top: 10, right: 10, bottom: 44, left: 44 }
 const PERCENT_TICKS = [0, 0.25, 0.5, 0.75, 1]
 
 export function ReachabilityChart({
@@ -225,8 +225,8 @@ export function ReachabilityChart({
   const rates = cells.filter((c) => sizes.includes(c.gridSize) && densities.includes(c.density) && c.rate !== null)
   const lowest = rates.reduce<ReachabilityCell | null>((low, c) => (low === null || (c.rate ?? 1) < (low.rate ?? 1) ? c : low), null)
   const label =
-    `Reachability rate by obstacle density for ${sizes.map(formatGrid).join(', ')} maps, 0 to 100 percent.` +
-    (lowest ? ` Lowest: ${formatPercent(lowest.rate)} at ${formatDensity(lowest.density)} density on ${formatGrid(lowest.gridSize)}.` : '')
+    `${sizes.map(formatGrid).join(', ')} 지도의 장애물 밀도별 도달 가능 비율, 0–100%.` +
+    (lowest ? ` 최저: ${formatGrid(lowest.gridSize)}, 밀도 ${formatDensity(lowest.density)}에서 ${formatPercent(lowest.rate)}.` : '')
 
   const rows = sizes.flatMap((size) =>
     densities.map((density) => {
@@ -257,10 +257,10 @@ export function ReachabilityChart({
             const totals = sizes.map((s) => find(s, density)?.total).filter((n): n is number => n !== undefined)
             return (
               <g key={density}>
-                <text x={xAt(i)} y={m.top + plotH + 16} textAnchor="middle" className={TICK_TEXT}>
+                <text x={xAt(i)} y={m.top + plotH + 17} textAnchor="middle" className={TICK_TEXT}>
                   {formatDensity(density)}
                 </text>
-                <text x={xAt(i)} y={m.top + plotH + 30} textAnchor="middle" className={N_TEXT}>
+                <text x={xAt(i)} y={m.top + plotH + 33} textAnchor="middle" className={N_TEXT}>
                   n {rangeText(totals)}
                 </text>
               </g>
@@ -296,7 +296,7 @@ export function ReachabilityChart({
 /* ------------------------------------------------------------------ 2. Work relative to Dijkstra */
 
 const RATIO_HEIGHT = 230
-const RATIO_MARGIN = { top: 10, right: 8, bottom: 40, left: 42 }
+const RATIO_MARGIN = { top: 10, right: 8, bottom: 44, left: 44 }
 
 function metricOf(cell: RatioCell, metric: Metric): MedianWithCi {
   return metric === 'nodesExpanded' ? cell.nodesExpanded : cell.planningTimeMs
@@ -367,19 +367,19 @@ function RatioPanel({
   const yAt = (v: number) => m.top + plotH * (1 - (Math.log10(v) - lo) / (hi - lo))
   const find = (key: string, density: number | null) =>
     cells.find((c) => c.algorithmKey === key && c.gridSize === size && c.density === density)
-  const metricName = metric === 'nodesExpanded' ? 'nodes expanded' : 'planning time'
+  const metricName = metric === 'nodesExpanded' ? '확장 노드 수' : '계획 시간'
 
   const pooled = algorithmKeys
     .map((key) => ({ key, v: find(key, null) }))
     .filter((p) => p.v && metricOf(p.v, metric).median !== null)
     .map((p) => `${algorithmStyle(p.key).label} ${formatRatio(metricOf(p.v as RatioCell, metric).median)}`)
   const title = size === null ? 'All sizes' : formatGrid(size)
-  const label = `${title}: median ${metricName} relative to Dijkstra by obstacle density, log scale. All densities: ${pooled.join(', ') || 'no data'}.`
+  const label = `${title}: 장애물 밀도별 Dijkstra 대비 ${metricName} 중앙값 비율, 로그 스케일. 전체 밀도: ${pooled.join(', ') || '데이터 없음'}.`
   const dividerX = m.left + band * (densities.length + ALL_GAP / 2)
 
   return (
     <figure className="min-w-0">
-      <figcaption className="mb-1 text-xs font-medium text-muted tabular-nums">{title}</figcaption>
+      <figcaption className="mb-1 text-[13px] font-medium text-muted tabular-nums">{title}</figcaption>
       <div ref={ref}>
         <svg width={width} height={RATIO_HEIGHT} viewBox={`0 0 ${width} ${RATIO_HEIGHT}`} role="img" aria-label={label} className="block overflow-visible">
           <title>{label}</title>
@@ -400,10 +400,10 @@ function RatioPanel({
             const ns = algorithmKeys.map((key) => find(key, density)).filter((c): c is RatioCell => c !== undefined).map((c) => metricOf(c, metric).n)
             return (
               <g key={density ?? 'all'}>
-                <text x={xAt(i)} y={m.top + plotH + 16} textAnchor="middle" className={density === null ? `${AXIS_TEXT} fill-fg font-medium` : TICK_TEXT}>
+                <text x={xAt(i)} y={m.top + plotH + 17} textAnchor="middle" className={density === null ? `${AXIS_TEXT} fill-fg font-medium` : TICK_TEXT}>
                   {density === null ? 'All' : formatDensity(density)}
                 </text>
-                <text x={xAt(i)} y={m.top + plotH + 30} textAnchor="middle" className={N_TEXT}>
+                <text x={xAt(i)} y={m.top + plotH + 33} textAnchor="middle" className={N_TEXT}>
                   n {rangeText(ns)}
                 </text>
               </g>
@@ -488,9 +488,9 @@ export function RatioCharts({
 /* ------------------------------------------------------------------ 3. Path quality */
 
 const ROW_HEIGHT = 30
-const QUALITY_MARGIN = { top: 4, right: 8, bottom: 26, left: 76 }
+const QUALITY_MARGIN = { top: 4, right: 8, bottom: 28, left: 82 }
 /** Width reserved right of the bars for the value labels. */
-const VALUE_COLUMN = 116
+const VALUE_COLUMN = 126
 
 /** Rounds a gap axis maximum up to 1, 2 or 5 × 10^k so the ticks are readable. */
 function niceMax(value: number): number {
@@ -524,7 +524,7 @@ function QualityBars({
         {ticks.map((t) => (
           <g key={t}>
             <line x1={xAt(t)} x2={xAt(t)} y1={m.top} y2={bottom} className="stroke-line" strokeWidth={1} />
-            <text x={xAt(t)} y={bottom + 14} textAnchor="middle" className={TICK_TEXT}>
+            <text x={xAt(t)} y={bottom + 15} textAnchor="middle" className={TICK_TEXT}>
               {formatPercent(t, t > 0 && t < 0.01 ? 1 : 0)}
             </text>
           </g>
@@ -535,7 +535,7 @@ function QualityBars({
           const barH = ROW_HEIGHT - 16
           return (
             <g key={row.key}>
-              <text x={m.left - 8} y={y + ROW_HEIGHT / 2} dy="0.32em" textAnchor="end" className="fill-fg font-sans text-xs">
+              <text x={m.left - 8} y={y + ROW_HEIGHT / 2} dy="0.32em" textAnchor="end" className="fill-fg font-sans text-[13px]">
                 {row.style.label}
               </text>
               {row.bar !== null && row.bar > 0 && (
@@ -546,7 +546,7 @@ function QualityBars({
               {row.tick != null && (
                 <line x1={xAt(row.tick)} x2={xAt(row.tick)} y1={barY - 3} y2={barY + barH + 3} className={row.style.stroke} strokeWidth={1.5} />
               )}
-              <text x={m.left + plotW + 10} y={y + ROW_HEIGHT / 2} dy="0.32em" className="fill-fg font-mono text-[11px] tabular-nums">
+              <text x={m.left + plotW + 10} y={y + ROW_HEIGHT / 2} dy="0.32em" className="fill-fg font-mono text-xs tabular-nums">
                 {row.text}
                 <tspan className="fill-subtle"> {row.sub}</tspan>
               </text>
@@ -590,7 +590,7 @@ export function QualityChart({
     sub: `max ${formatPercent(c.maxGap, 1)}`,
   }))
   const describe = (c: QualityCell) =>
-    `${algorithmStyle(c.algorithmKey).label} ${formatPercent(c.shareSuboptimal)} suboptimal, mean gap ${formatPercent(c.meanGap, 2)}, max ${formatPercent(c.maxGap, 1)} (n ${c.n})`
+    `${algorithmStyle(c.algorithmKey).label}: 비최적 ${formatPercent(c.shareSuboptimal)}, 평균 격차 ${formatPercent(c.meanGap, 2)}, 최대 ${formatPercent(c.maxGap, 1)} (n ${c.n})`
 
   const rows = cells
     .filter((c) => algorithmKeys.includes(c.algorithmKey))
@@ -608,12 +608,12 @@ export function QualityChart({
     <ChartFrame {...frame} table={<DataTable head={['Algorithm · grid', 'n maps', 'Suboptimal', 'Mean gap', 'Max gap']} rows={rows} />}>
       <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
         <figure className="min-w-0">
-          <figcaption className="mb-1 text-xs font-medium text-muted">Share of paths longer than optimal</figcaption>
-          <QualityBars rows={shareRows} max={1} ticks={[0, 0.5, 1]} ariaLabel={`Share of suboptimal paths: ${pooled.map(describe).join('; ')}.`} />
+          <figcaption className="mb-1 text-[13px] font-medium text-muted">Share of paths longer than optimal</figcaption>
+          <QualityBars rows={shareRows} max={1} ticks={[0, 0.5, 1]} ariaLabel={`최적보다 긴 경로의 비율. ${pooled.map(describe).join('; ')}.`} />
         </figure>
         <figure className="min-w-0">
-          <figcaption className="mb-1 text-xs font-medium text-muted">Optimality gap · bar mean, tick max</figcaption>
-          <QualityBars rows={gapRows} max={gapMax} ticks={gapTicks} ariaLabel={`Optimality gap per algorithm: ${pooled.map(describe).join('; ')}.`} />
+          <figcaption className="mb-1 text-[13px] font-medium text-muted">Optimality gap · 막대 평균, 눈금 최대</figcaption>
+          <QualityBars rows={gapRows} max={gapMax} ticks={gapTicks} ariaLabel={`알고리즘별 최적성 격차. ${pooled.map(describe).join('; ')}.`} />
         </figure>
       </div>
     </ChartFrame>

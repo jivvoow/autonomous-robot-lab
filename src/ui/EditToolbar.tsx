@@ -6,18 +6,20 @@ interface EditToolbarProps {
   onModeChange: (mode: EditMode) => void
   status: DriveStatus
   hasGoal: boolean
+  obstacleCount: number
+  onClearObstacles: () => void
   onPause: () => void
   onResume: () => void
   onCancel: () => void
 }
 
 const MODES: { value: EditMode; label: string; hint: string }[] = [
-  { value: 'goal', label: 'Goal', hint: 'Click a cell to send the robot' },
-  { value: 'obstacle', label: 'Obstacle', hint: 'Click cells to add or remove obstacles' },
+  { value: 'goal', label: 'Goal', hint: '셀을 클릭해 목표를 지정합니다' },
+  { value: 'obstacle', label: 'Obstacle', hint: '셀을 클릭해 장애물을 추가하거나 제거합니다' },
 ]
 
 const BUTTON =
-  'flex min-h-8 items-center gap-2 rounded px-3 text-[13px] font-medium transition-colors duration-150 ease-[cubic-bezier(.2,.8,.2,1)] focus-visible:outline-1 focus-visible:outline-accent motion-reduce:transition-none'
+  'flex min-h-8 items-center gap-2 rounded px-2.5 text-sm font-medium transition-colors duration-150 ease-[cubic-bezier(.2,.8,.2,1)] focus-visible:outline-1 focus-visible:outline-accent motion-reduce:transition-none sm:px-3'
 
 const ACTION = `${BUTTON} text-muted enabled:hover:text-fg disabled:cursor-not-allowed disabled:text-subtle/70`
 
@@ -35,14 +37,24 @@ function isTyping(target: EventTarget | null): boolean {
 
 function Kbd({ children }: { children: string }) {
   return (
-    <kbd className="hidden rounded-sm border border-line px-1 font-mono text-[11px] leading-4 font-normal text-subtle md:inline">
+    <kbd className="hidden rounded-sm border border-line px-1 font-mono text-xs leading-4 font-normal text-subtle md:inline">
       {children}
     </kbd>
   )
 }
 
-/** Bottom toolbar: chooses what a grid click does and pauses, resumes or cancels the drive. */
-export function EditToolbar({ mode, onModeChange, status, hasGoal, onPause, onResume, onCancel }: EditToolbarProps) {
+/** Bottom toolbar: chooses what a grid click does, clears obstacles, and pauses, resumes or cancels the drive. */
+export function EditToolbar({
+  mode,
+  onModeChange,
+  status,
+  hasGoal,
+  obstacleCount,
+  onClearObstacles,
+  onPause,
+  onResume,
+  onCancel,
+}: EditToolbarProps) {
   const hint = MODES.find((m) => m.value === mode)?.hint
   const canToggle = status === 'moving' || status === 'paused'
   const isPaused = status === 'paused'
@@ -65,12 +77,12 @@ export function EditToolbar({ mode, onModeChange, status, hasGoal, onPause, onRe
 
   return (
     // The whole stack (hint + toolbar) stays inside the bottom 96 px the scene keeps free of the grid:
-    // 16 px hint + 8 px gap + 42 px toolbar + 24 px bottom inset = 90 px.
+    // 20 px hint + 8 px gap + 42 px toolbar + 24 px bottom inset = 94 px.
     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 px-4 pb-6">
-      <p className="text-xs leading-4 text-muted">{hint}</p>
+      <p className="text-center text-[13px] leading-5 break-keep text-muted">{hint}</p>
 
       <div className="pointer-events-auto flex items-center gap-1 rounded-md border border-line bg-surface/85 p-1 backdrop-blur-sm">
-        <div role="radiogroup" aria-label="Click action" className="flex gap-1">
+        <div role="radiogroup" aria-label="클릭 동작" className="flex gap-1">
           {MODES.map((m) => {
             const active = m.value === mode
             return (
@@ -87,6 +99,19 @@ export function EditToolbar({ mode, onModeChange, status, hasGoal, onPause, onRe
             )
           })}
         </div>
+        {/* Narrow screens show only "초기화"; the accessible name keeps the full label. */}
+        <button
+          type="button"
+          disabled={obstacleCount === 0}
+          onClick={onClearObstacles}
+          aria-label="장애물 초기화"
+          title={obstacleCount === 0 ? '지울 장애물이 없습니다' : `장애물 ${obstacleCount}개를 모두 지웁니다`}
+          className={ACTION}
+        >
+          <span>
+            <span className="hidden sm:inline">장애물 </span>초기화
+          </span>
+        </button>
 
         <span className="mx-1 h-5 w-px bg-line" aria-hidden />
 
@@ -95,10 +120,10 @@ export function EditToolbar({ mode, onModeChange, status, hasGoal, onPause, onRe
           disabled={!canToggle}
           onClick={isPaused ? onResume : onPause}
           aria-keyshortcuts="Space"
-          title={isPaused ? 'Resume (Space)' : 'Pause (Space)'}
-          className={`${ACTION} min-w-[5.5rem] justify-center md:min-w-[7.5rem]`}
+          title={isPaused ? '주행 재개 (Space)' : '일시정지 (Space)'}
+          className={`${ACTION} min-w-[4.75rem] justify-center md:min-w-[7.5rem]`}
         >
-          {isPaused ? 'Resume' : 'Pause'}
+          {isPaused ? '재개' : '일시정지'}
           <Kbd>Space</Kbd>
         </button>
         <button
@@ -106,10 +131,10 @@ export function EditToolbar({ mode, onModeChange, status, hasGoal, onPause, onRe
           disabled={!hasGoal}
           onClick={onCancel}
           aria-keyshortcuts="Escape"
-          title="Cancel goal (Esc)"
+          title="목표 취소 (Esc)"
           className={ACTION}
         >
-          Cancel
+          취소
           <Kbd>Esc</Kbd>
         </button>
       </div>

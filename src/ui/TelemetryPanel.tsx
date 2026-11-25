@@ -15,11 +15,11 @@ type TelemetryPanelProps = Pick<
 const POLL_INTERVAL_MS = 100
 
 const STATUS_LABEL: Record<DriveStatus, string> = {
-  idle: 'Idle',
-  moving: 'Moving',
-  paused: 'Paused',
-  arrived: 'Arrived',
-  unreachable: 'No path',
+  idle: '대기',
+  moving: '이동 중',
+  paused: '일시정지',
+  arrived: '도착',
+  unreachable: '경로 없음',
 }
 
 const STATUS_DOT: Record<DriveStatus, string> = {
@@ -31,7 +31,7 @@ const STATUS_DOT: Record<DriveStatus, string> = {
 }
 
 /** Sans for labels and words; data values are wrapped in `Data` (mono, tabular). */
-const LABEL = 'text-xs font-medium'
+const LABEL = 'text-[13px] font-medium'
 
 interface Sample {
   x: number
@@ -59,7 +59,7 @@ function formatHeading(radians: number): string {
 
 /** A value inside a sentence: mono, one step smaller so it sits at the sans x-height; units stay in sans. */
 function Data({ children }: { children: ReactNode }) {
-  return <span className="font-mono text-[11px] tabular-nums">{children}</span>
+  return <span className="font-mono text-xs tabular-nums">{children}</span>
 }
 
 function formatEvent(event: SimEvent): ReactNode {
@@ -67,35 +67,46 @@ function formatEvent(event: SimEvent): ReactNode {
     case 'goal-set':
       return (
         <>
-          Goal <Data>{formatCell(event.goal)}</Data> · <Data>{formatNumber(event.plannedDistance, 1)}</Data> m planned
+          목표 <Data>{formatCell(event.goal)}</Data> · <Data>{formatNumber(event.plannedDistance, 1)}</Data> m 계획
         </>
       )
     case 'replanned':
       return event.plannedDistance === null ? (
-        'Replanned · no path'
+        '재탐색 · 경로 없음'
       ) : (
         <>
-          Replanned · <Data>{formatNumber(event.plannedDistance, 1)}</Data> m
+          재탐색 · <Data>{formatNumber(event.plannedDistance, 1)}</Data> m
         </>
       )
     case 'unreachable':
       return (
         <>
-          No path to <Data>{formatCell(event.goal)}</Data>
+          경로 없음 → <Data>{formatCell(event.goal)}</Data>
         </>
       )
     case 'paused':
-      return 'Paused'
+      return '일시정지'
     case 'resumed':
-      return 'Resumed'
+      return '재개'
     case 'cancelled':
-      return 'Cancelled'
+      return '목표 취소'
+    case 'obstacles-cleared':
+      return (
+        <>
+          장애물 <Data>{event.removed}</Data>개 초기화
+        </>
+      )
     case 'arrived':
       return (
         <>
-          Arrived · <Data>{formatNumber(event.distance, 1)}</Data> m in <Data>{formatNumber(event.elapsed, 1)}</Data> s
+          도착 · <Data>{formatNumber(event.distance, 1)}</Data> m / <Data>{formatNumber(event.elapsed, 1)}</Data> s
         </>
       )
+    default: {
+      // A new SimEvent kind fails to compile here until it gets a log line.
+      const unhandled: never = event
+      return unhandled
+    }
   }
 }
 
@@ -138,9 +149,9 @@ function useSample({ poseRef, tripRef }: Pick<TelemetryPanelProps, 'poseRef' | '
 
 function Row({ label, className = '', children }: { label: string; className?: string; children: ReactNode }) {
   return (
-    <div className={`flex items-baseline justify-between gap-4 py-[3px] ${className}`}>
+    <div className={`flex items-baseline justify-between gap-4 py-0.5 ${className}`}>
       <dt className={`${LABEL} text-muted`}>{label}</dt>
-      <dd className="font-mono text-xs text-fg tabular-nums">{children}</dd>
+      <dd className="font-mono text-[13px] text-fg tabular-nums">{children}</dd>
     </div>
   )
 }
@@ -159,22 +170,22 @@ function Quantity({ value, digits, unit }: { value: number | null | undefined; d
 }
 
 function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="mb-1 text-xs font-semibold text-fg">{children}</h2>
+  return <h2 className="mb-1 text-[13px] font-semibold text-fg">{children}</h2>
 }
 
 /** Download of the recorded drive data (simulation data, see docs/DATA_SCHEMA.md). */
 function ExportControls({ runCount, onExport }: { runCount: number; onExport: (format: ExportFormat) => void }) {
   const disabled = runCount === 0
-  const button = `${LABEL} pointer-events-auto rounded px-1.5 py-0.5 text-[11px] text-muted transition-colors duration-150 ease-[cubic-bezier(.2,.8,.2,1)] hover:text-fg focus-visible:outline-1 focus-visible:outline-accent disabled:pointer-events-none disabled:text-subtle motion-reduce:transition-none`
+  const button = `pointer-events-auto rounded px-1.5 py-0.5 text-xs font-medium text-muted transition-colors duration-150 ease-[cubic-bezier(.2,.8,.2,1)] hover:text-fg focus-visible:outline-1 focus-visible:outline-accent disabled:pointer-events-none disabled:text-subtle motion-reduce:transition-none`
   return (
-    <div className="flex items-center gap-0.5" role="group" aria-label="Export recorded drives">
-      <span className="mr-1 text-[11px] text-subtle">
+    <div className="flex items-center gap-0.5" role="group" aria-label="주행 기록 내보내기">
+      <span className="mr-1 text-xs text-subtle">
         <Data>{runCount}</Data> {runCount === 1 ? 'run' : 'runs'}
       </span>
-      <button type="button" className={button} disabled={disabled} onClick={() => onExport('json')} title="Download all runs and 10 Hz samples as JSON">
+      <button type="button" className={button} disabled={disabled} onClick={() => onExport('json')} title="모든 주행과 10 Hz 샘플을 JSON으로 다운로드">
         JSON
       </button>
-      <button type="button" className={button} disabled={disabled} onClick={() => onExport('csv')} title="Download runs.csv and samples.csv">
+      <button type="button" className={button} disabled={disabled} onClick={() => onExport('csv')} title="runs.csv와 samples.csv 다운로드">
         CSV
       </button>
     </div>
@@ -223,7 +234,7 @@ export function TelemetryPanel({
   return (
     <aside
       aria-label="Robot telemetry"
-      className="pointer-events-none absolute inset-x-4 top-16 xl:inset-x-auto xl:top-[72px] xl:right-8 xl:w-[280px]"
+      className="pointer-events-none absolute inset-x-4 top-16 break-keep xl:inset-x-auto xl:top-[72px] xl:right-8 xl:w-[280px]"
     >
       {/*
         On wide screens the card never reaches the bottom 96 px toolbar zone (72 px top offset + 96 px zone
@@ -232,11 +243,11 @@ export function TelemetryPanel({
       <div className="rounded-md border border-line bg-surface/85 backdrop-blur-sm xl:flex xl:max-h-[calc(100dvh-176px)] xl:flex-col">
         {/* Mobile summary line */}
         <div className="flex items-center gap-3 py-1 pr-1 pl-3 xl:hidden">
-          <p className="text-xs text-fg" aria-live="polite">
+          <p className="text-[13px] text-fg" aria-live="polite">
             <StatusValue status={status} />
           </p>
           <span className="h-4 w-px bg-line" aria-hidden />
-          <p className="flex flex-1 gap-3 font-mono text-xs text-fg tabular-nums">
+          <p className="flex flex-1 gap-3 font-mono text-[13px] text-fg tabular-nums">
             <span>
               <span className="sr-only">Driven </span>
               <Quantity value={sample?.distance} digits={2} unit="m" />
@@ -255,7 +266,7 @@ export function TelemetryPanel({
               open ? 'bg-elevated text-fg' : ''
             }`}
           >
-            Details
+            상세
             <svg
               viewBox="0 0 10 10"
               className={`size-2.5 ${open ? 'rotate-180' : ''}`}
@@ -328,12 +339,12 @@ export function TelemetryPanel({
               <ExportControls runCount={runCount} onExport={onExport} />
             </div>
             {events.length === 0 ? (
-              <p className="text-xs text-muted">No events yet. Set a goal on the grid.</p>
+              <p className="text-[13px] text-muted">아직 기록이 없습니다. 격자에서 목표 셀을 클릭하세요.</p>
             ) : (
-              <ol aria-label="Event log, newest first" className="pointer-events-auto space-y-0.5 xl:min-h-0 xl:overflow-y-auto">
+              <ol aria-label="이벤트 로그, 최신순" className="pointer-events-auto space-y-0.5 xl:min-h-0 xl:overflow-y-auto">
                 {events.map((event) => (
-                  <li key={event.id} className="flex gap-2.5 text-xs leading-5">
-                    <span className="min-w-12 shrink-0 font-mono text-[11px] text-muted tabular-nums">T+{formatNumber(event.time, 1)}s</span>
+                  <li key={event.id} className="flex gap-2.5 text-[13px] leading-5">
+                    <span className="min-w-14 shrink-0 font-mono text-xs text-muted tabular-nums">T+{formatNumber(event.time, 1)}s</span>
                     <span className={eventTone(event)}>{formatEvent(event)}</span>
                   </li>
                 ))}
