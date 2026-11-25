@@ -1,7 +1,8 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { cellToWorld, GRID, worldToCell, type GridCell } from '../map/coordinates'
-import type { DriveStatus, SimEvent } from '../simulation/types'
+import type { DriveStatus, PlannerId, PolicyStopReason, SimEvent } from '../simulation/types'
 import { pathLength, type Simulation } from '../simulation/useSimulation'
+import { Segmented, type SegmentOption } from './controls'
 import type { ExportFormat } from './download'
 
 type TelemetryPanelProps = Pick<
@@ -9,17 +10,20 @@ type TelemetryPanelProps = Pick<
   'status' | 'goal' | 'path' | 'progress' | 'events' | 'replanCount' | 'runCount' | 'poseRef' | 'tripRef'
 > & {
   onExport: (format: ExportFormat) => void
+  planner: PlannerId
+  policyStatus: 'idle' | 'loading' | 'ready' | 'error'
+  onSelectPlanner: (next: PlannerId) => void
 }
 
 /** The pose and trip refs mutate every frame without rendering; the panel samples them at this rate. */
 const POLL_INTERVAL_MS = 100
 
 const STATUS_LABEL: Record<DriveStatus, string> = {
-  idle: '대기',
-  moving: '이동 중',
-  paused: '일시정지',
-  arrived: '도착',
-  unreachable: '경로 없음',
+  idle: 'Idle',
+  moving: 'Moving',
+  paused: 'Paused',
+  arrived: 'Arrived',
+  unreachable: 'No path',
   stuck: 'Stuck',
 }
 
@@ -64,50 +68,88 @@ function Data({ children }: { children: ReactNode }) {
   return <span className="font-mono text-xs tabular-nums">{children}</span>
 }
 
-function formatEvent(event: SimEvent): ReactNode {
+const STOP_REASON: Record<PolicyStopReason, string> = {
+  loop: 'loop',
+  no_valid_action: 'no valid move',
+  step_limit: 'step limit',
+}
+
+function Meters({ value }: { value: number }) {
+  return (
+    <>
+      <Data>{formatNumber(value, 1)}</Data> m
+    </>
+  )
+}
+
+/**
+ * Log line for one event. `planner` is who planned the goal the event belongs to (undefined when that
+ * goal's `goal-set` has already scrolled out of the log): a policy route that ends short of the goal
+ * is not proof that no path exists, so it is worded differently from an A* "no path".
+ */
+function formatEvent(event: SimEvent, planner: PlannerId | undefined): ReactNode {
   switch (event.kind) {
     case 'goal-set':
       return (
         <>
-          목표 <Data>{formatCell(event.goal)}</Data> · <Data>{formatNumber(event.plannedDistance, 1)}</Data> m 계획
+          Goal <Data>{formatCell(event.goal)}</Data> · <Meters value={event.plannedDistance} /> planned
+          {event.planner === 'mlp_policy' && (
+            <>
+              {' '}
+              <span className="whitespace-nowrap text-muted">
+                {event.referenceDistance === null ? (
+                  '(A*: no path)'
+                ) : (
+                  <>
+                    (A* <Meters value={event.referenceDistance} />)
+                  </>
+                )}
+              </span>
+            </>
+          )}
         </>
       )
     case 'replanned':
-      return event.plannedDistance === null ? (
-        '재탐색 · 경로 없음'
-      ) : (
-        <>
-          재탐색 · <Data>{formatNumber(event.plannedDistance, 1)}</Data> m
-        </>
-      )
+      if (event.plannedDistance !== null) {
+        return (
+          <>
+            Replanned · <Meters value={event.plannedDistance} />
+          </>
+        )
+      }
+      if (planner === 'astar') return 'Replanned · no path'
+      if (planner === 'mlp_policy') return 'Replanned · policy stops short'
+      return 'Replanned · goal not reached'
     case 'unreachable':
       return (
         <>
-          경로 없음 → <Data>{formatCell(event.goal)}</Data>
+          No path to <Data>{formatCell(event.goal)}</Data>
         </>
       )
     case 'paused':
-      return '일시정지'
+      return 'Paused'
     case 'resumed':
-      return '재개'
+      return 'Resumed'
     case 'cancelled':
-      return '목표 취소'
+      return 'Goal cancelled'
     case 'policy-stuck':
-      return (
+      return event.moves === 0 ? (
+        `Policy stuck (${STOP_REASON[event.reason]}) at start`
+      ) : (
         <>
-          Policy stuck ({event.reason}) · <Data>{event.moves}</Data> moves
+          Policy stuck ({STOP_REASON[event.reason]}) after <Data>{event.moves}</Data> {event.moves === 1 ? 'move' : 'moves'}
         </>
       )
     case 'obstacles-cleared':
       return (
         <>
-          장애물 <Data>{event.removed}</Data>개 초기화
+          Cleared <Data>{event.removed}</Data> {event.removed === 1 ? 'obstacle' : 'obstacles'}
         </>
       )
     case 'arrived':
       return (
         <>
-          도착 · <Data>{formatNumber(event.distance, 1)}</Data> m / <Data>{formatNumber(event.elapsed, 1)}</Data> s
+          Arrived · <Meters value={event.distance} /> in <Data>{formatNumber(event.elapsed, 1)}</Data> s
         </>
       )
     default: {
@@ -119,10 +161,51 @@ function formatEvent(event: SimEvent): ReactNode {
 }
 
 function eventTone(event: SimEvent): string {
-  if (event.kind === 'unreachable') return 'text-warn'
+  if (event.kind === 'unreachable' || event.kind === 'policy-stuck') return 'text-warn'
   if (event.kind === 'replanned' && event.plannedDistance === null) return 'text-warn'
   if (event.kind === 'arrived') return 'text-accent'
   return 'text-fg'
+}
+
+/**
+ * The planner behind each logged event (index-aligned with `events`, newest first).
+ * Switching planner cancels the goal, so every event after a `goal-set` belongs to that planner;
+ * events whose `goal-set` has scrolled out of the log stay undefined.
+ */
+function plannersByEvent(events: readonly SimEvent[]): (PlannerId | undefined)[] {
+  const result: (PlannerId | undefined)[] = new Array(events.length)
+  let current: PlannerId | undefined
+  for (let i = events.length - 1; i >= 0; i--) {
+    const event = events[i]
+    if (event.kind === 'goal-set') current = event.planner
+    else if (event.kind === 'unreachable') current = 'astar'
+    result[i] = current
+  }
+  return result
+}
+
+/**
+ * The A* optimum for the current goal, from the newest log entries: a number in meters, `null` when
+ * A* found no path, or undefined when the log can't tell (no goal, or its `goal-set` scrolled out).
+ * For an A* goal a replan's distance is the new optimum; for a policy goal the reference is only
+ * known as planned from the goal's start, so it is dropped once the policy replans.
+ */
+function referenceDistance(events: readonly SimEvent[], goal: GridCell | null): number | null | undefined {
+  if (!goal) return undefined
+  let replan: number | null | undefined
+  for (const event of events) {
+    if (event.kind === 'cancelled') return undefined
+    if (event.kind === 'replanned') {
+      if (replan === undefined) replan = event.plannedDistance
+      continue
+    }
+    if (event.kind !== 'goal-set' && event.kind !== 'unreachable') continue
+    if (event.goal.col !== goal.col || event.goal.row !== goal.row) return undefined
+    if (event.kind === 'unreachable') return replan === undefined ? null : replan
+    if (event.planner === 'astar') return replan === undefined ? event.referenceDistance : replan
+    return replan === undefined ? event.referenceDistance : undefined
+  }
+  return undefined
 }
 
 /** Samples the per-frame refs; `null` until the first sample, a tick after mount. */
@@ -186,16 +269,58 @@ function ExportControls({ runCount, onExport }: { runCount: number; onExport: (f
   const disabled = runCount === 0
   const button = `pointer-events-auto rounded px-1.5 py-0.5 text-xs font-medium text-muted transition-colors duration-150 ease-[cubic-bezier(.2,.8,.2,1)] hover:text-fg focus-visible:outline-1 focus-visible:outline-accent disabled:pointer-events-none disabled:text-subtle motion-reduce:transition-none`
   return (
-    <div className="flex items-center gap-0.5" role="group" aria-label="주행 기록 내보내기">
+    <div className="flex items-center gap-0.5" role="group" aria-label="Export drive records">
       <span className="mr-1 text-xs text-subtle">
         <Data>{runCount}</Data> {runCount === 1 ? 'run' : 'runs'}
       </span>
-      <button type="button" className={button} disabled={disabled} onClick={() => onExport('json')} title="모든 주행과 10 Hz 샘플을 JSON으로 다운로드">
+      <button type="button" className={button} disabled={disabled} onClick={() => onExport('json')} title="Download all runs and their 10 Hz samples as JSON">
         JSON
       </button>
-      <button type="button" className={button} disabled={disabled} onClick={() => onExport('csv')} title="runs.csv와 samples.csv 다운로드">
+      <button type="button" className={button} disabled={disabled} onClick={() => onExport('csv')} title="Download runs.csv and samples.csv">
         CSV
       </button>
+    </div>
+  )
+}
+
+const SWITCH_NOTE = 'Switching planner cancels the goal in progress.'
+
+/**
+ * Planner choice for new goals. The MLP option doubles as the model's load state: disabled while
+ * the model downloads, and clicking it again after a failed load retries.
+ */
+function PlannerRow({
+  planner,
+  policyStatus,
+  onSelect,
+}: {
+  planner: PlannerId
+  policyStatus: TelemetryPanelProps['policyStatus']
+  onSelect: (next: PlannerId) => void
+}) {
+  const loading = policyStatus === 'loading'
+  const failed = policyStatus === 'error'
+  const options: SegmentOption<PlannerId>[] = [
+    { value: 'astar', label: 'A*', title: `Full-map A* search: the shortest route. ${SWITCH_NOTE}` },
+    {
+      value: 'mlp_policy',
+      label: loading ? 'Loading model…' : 'MLP policy',
+      disabled: loading,
+      title: failed
+        ? 'The model failed to load. Click to try again.'
+        : `Imitation-learned MLP that sees only the 11×11 cells around the robot. Routes are its step-by-step decisions; it can get stuck in loops. ${SWITCH_NOTE}`,
+    },
+  ]
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 py-0.5">
+      <dt className={`${LABEL} text-muted`}>Planner</dt>
+      <dd className="pointer-events-auto">
+        <Segmented label="Planner" value={planner} options={options} onChange={onSelect} dense />
+      </dd>
+      {/* Announces loading to screen readers; a failure is also shown, since a tooltip alone is easy to miss. */}
+      <dd role="status" className={failed ? 'basis-full pt-1 text-right text-xs text-warn' : 'sr-only'}>
+        {loading ? 'Loading model…' : failed ? 'Model failed to load. Click MLP policy to retry.' : ''}
+      </dd>
     </div>
   )
 }
@@ -225,6 +350,9 @@ export function TelemetryPanel({
   poseRef,
   tripRef,
   onExport,
+  planner,
+  policyStatus,
+  onSelectPlanner,
 }: TelemetryPanelProps) {
   const sample = useSample({ poseRef, tripRef })
   const [open, setOpen] = useState(false)
@@ -238,6 +366,8 @@ export function TelemetryPanel({
     remaining = Math.hypot(next.x - sample.x, next.z - sample.z) + pathLength(path.slice(progress))
   }
   const goalWorld = goal ? cellToWorld(GRID, goal) : null
+  const reference = referenceDistance(events, goal)
+  const eventPlanners = plannersByEvent(events)
 
   return (
     <aside
@@ -274,7 +404,7 @@ export function TelemetryPanel({
               open ? 'bg-elevated text-fg' : ''
             }`}
           >
-            상세
+            Details
             <svg
               viewBox="0 0 10 10"
               className={`size-2.5 ${open ? 'rotate-180' : ''}`}
@@ -298,6 +428,7 @@ export function TelemetryPanel({
                 <StatusValue status={status} />
               </span>
             </Row>
+            <PlannerRow planner={planner} policyStatus={policyStatus} onSelect={onSelectPlanner} />
             <Row label="Position">
               {sample ? (
                 <>
@@ -338,6 +469,9 @@ export function TelemetryPanel({
                 <Quantity value={remaining} digits={2} unit="m" />
               </Row>
               <Row label="Replans">{goal || events.length > 0 ? replanCount : DASH}</Row>
+              <Row label="A* optimal">
+                {reference === null ? <span className="font-sans text-muted">No path</span> : <Quantity value={reference} digits={2} unit="m" />}
+              </Row>
             </dl>
           </section>
 
@@ -347,13 +481,13 @@ export function TelemetryPanel({
               <ExportControls runCount={runCount} onExport={onExport} />
             </div>
             {events.length === 0 ? (
-              <p className="text-[13px] text-muted">아직 기록이 없습니다. 격자에서 목표 셀을 클릭하세요.</p>
+              <p className="text-[13px] text-muted">No events yet. Click a cell to set a goal.</p>
             ) : (
-              <ol aria-label="이벤트 로그, 최신순" className="pointer-events-auto space-y-0.5 xl:min-h-0 xl:overflow-y-auto">
-                {events.map((event) => (
+              <ol aria-label="Event log, newest first" className="pointer-events-auto space-y-0.5 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin] xl:min-h-0 xl:overflow-y-auto">
+                {events.map((event, i) => (
                   <li key={event.id} className="flex gap-2.5 text-[13px] leading-5">
                     <span className="min-w-14 shrink-0 font-mono text-xs text-muted tabular-nums">T+{formatNumber(event.time, 1)}s</span>
-                    <span className={eventTone(event)}>{formatEvent(event)}</span>
+                    <span className={eventTone(event)}>{formatEvent(event, eventPlanners[i])}</span>
                   </li>
                 ))}
               </ol>

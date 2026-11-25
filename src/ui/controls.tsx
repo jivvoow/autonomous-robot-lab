@@ -45,11 +45,14 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
+  dense = false,
 }: {
   label: string
   value: T
   options: readonly SegmentOption<T>[]
   onChange: (value: T) => void
+  /** Shorter segments for a row inside the telemetry panel. */
+  dense?: boolean
 }) {
   return (
     <div role="radiogroup" aria-label={label} className="inline-flex gap-0.5 rounded-md border border-line bg-surface p-0.5">
@@ -64,7 +67,7 @@ export function Segmented<T extends string>({
             disabled={option.disabled}
             title={option.title}
             onClick={() => onChange(option.value)}
-            className={`${LABEL} flex min-h-7 items-center rounded px-2.5 ${EASE} ${FOCUS} disabled:cursor-not-allowed disabled:text-subtle/70 ${
+            className={`${LABEL} flex items-center rounded ${dense ? 'min-h-6 px-2' : 'min-h-7 px-2.5'} ${EASE} ${FOCUS} disabled:cursor-not-allowed disabled:text-subtle/70 ${
               active ? 'bg-elevated text-fg' : 'text-muted enabled:hover:text-fg'
             }`}
           >

@@ -14,8 +14,8 @@ interface EditToolbarProps {
 }
 
 const MODES: { value: EditMode; label: string; hint: string }[] = [
-  { value: 'goal', label: 'Goal', hint: '셀을 클릭해 목표를 지정합니다' },
-  { value: 'obstacle', label: 'Obstacle', hint: '셀을 클릭해 장애물을 추가하거나 제거합니다' },
+  { value: 'goal', label: 'Goal', hint: 'Click a cell to set the goal' },
+  { value: 'obstacle', label: 'Obstacle', hint: 'Click cells to add or remove obstacles' },
 ]
 
 const BUTTON =
@@ -82,7 +82,7 @@ export function EditToolbar({
       <p className="text-center text-[13px] leading-5 break-keep text-muted">{hint}</p>
 
       <div className="pointer-events-auto flex items-center gap-1 rounded-md border border-line bg-surface/85 p-1 backdrop-blur-sm">
-        <div role="radiogroup" aria-label="클릭 동작" className="flex gap-1">
+        <div role="radiogroup" aria-label="Click action" className="flex gap-1">
           {MODES.map((m) => {
             const active = m.value === mode
             return (
@@ -99,17 +99,21 @@ export function EditToolbar({
             )
           })}
         </div>
-        {/* Narrow screens show only "초기화"; the accessible name keeps the full label. */}
+        {/* Narrow screens show only "Clear"; the accessible name keeps the full label. */}
         <button
           type="button"
           disabled={obstacleCount === 0}
           onClick={onClearObstacles}
-          aria-label="장애물 초기화"
-          title={obstacleCount === 0 ? '지울 장애물이 없습니다' : `장애물 ${obstacleCount}개를 모두 지웁니다`}
+          aria-label="Clear obstacles"
+          title={
+            obstacleCount === 0
+              ? 'No obstacles to clear'
+              : `Remove all ${obstacleCount} ${obstacleCount === 1 ? 'obstacle' : 'obstacles'}`
+          }
           className={ACTION}
         >
           <span>
-            <span className="hidden sm:inline">장애물 </span>초기화
+            Clear<span className="hidden sm:inline"> obstacles</span>
           </span>
         </button>
 
@@ -120,10 +124,10 @@ export function EditToolbar({
           disabled={!canToggle}
           onClick={isPaused ? onResume : onPause}
           aria-keyshortcuts="Space"
-          title={isPaused ? '주행 재개 (Space)' : '일시정지 (Space)'}
-          className={`${ACTION} min-w-[4.75rem] justify-center md:min-w-[7.5rem]`}
+          title={isPaused ? 'Resume driving (Space)' : 'Pause (Space)'}
+          className={`${ACTION} min-w-[4.75rem] justify-center md:min-w-[8.25rem]`}
         >
-          {isPaused ? '재개' : '일시정지'}
+          {isPaused ? 'Resume' : 'Pause'}
           <Kbd>Space</Kbd>
         </button>
         <button
@@ -131,10 +135,10 @@ export function EditToolbar({
           disabled={!hasGoal}
           onClick={onCancel}
           aria-keyshortcuts="Escape"
-          title="목표 취소 (Esc)"
+          title="Cancel the goal (Esc)"
           className={ACTION}
         >
-          취소
+          Cancel
           <Kbd>Esc</Kbd>
         </button>
       </div>
