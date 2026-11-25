@@ -20,6 +20,7 @@ const STATUS_LABEL: Record<DriveStatus, string> = {
   paused: '일시정지',
   arrived: '도착',
   unreachable: '경로 없음',
+  stuck: 'Stuck',
 }
 
 const STATUS_DOT: Record<DriveStatus, string> = {
@@ -28,6 +29,7 @@ const STATUS_DOT: Record<DriveStatus, string> = {
   paused: 'bg-muted',
   arrived: 'bg-fg',
   unreachable: 'bg-warn',
+  stuck: 'bg-warn',
 }
 
 /** Sans for labels and words; data values are wrapped in `Data` (mono, tabular). */
@@ -90,6 +92,12 @@ function formatEvent(event: SimEvent): ReactNode {
       return '재개'
     case 'cancelled':
       return '목표 취소'
+    case 'policy-stuck':
+      return (
+        <>
+          Policy stuck ({event.reason}) · <Data>{event.moves}</Data> moves
+        </>
+      )
     case 'obstacles-cleared':
       return (
         <>

@@ -31,7 +31,7 @@ describe('buildDataset / datasetToJson', () => {
     expect(dataset.schema_version).toBe(TELEMETRY_SCHEMA_VERSION)
     expect(dataset.sample_interval_ms).toBe(SAMPLE_INTERVAL_MS)
     const json = datasetToJson(dataset)
-    expect(json).toContain('\n  "schema_version": "1.0.0"')
+    expect(json).toContain(`\n  "schema_version": "${TELEMETRY_SCHEMA_VERSION}"`)
     expect(JSON.parse(json)).toEqual(dataset)
   })
 

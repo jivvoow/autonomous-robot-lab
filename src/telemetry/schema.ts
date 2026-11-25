@@ -7,7 +7,7 @@ import type { DriveStatus } from '../simulation/types'
  */
 
 /** Bump the minor version for added fields, the major version for renamed/removed ones. */
-export const TELEMETRY_SCHEMA_VERSION = '1.0.0'
+export const TELEMETRY_SCHEMA_VERSION = '1.1.0'
 
 /** Position samples are taken every 100 ms of simulation time (10 Hz). */
 export const SAMPLE_INTERVAL_MS = 100
@@ -54,7 +54,8 @@ export interface DriveRun {
   readonly experiment_id: string | null
   /** Deterministic hash of the map snapshot (dimensions, cell size, obstacle set). */
   readonly map_id: string
-  readonly algorithm: 'astar'
+  /** Planner of the run: A* or the learned MLP policy (manual runs only; added in 1.1.0). */
+  readonly algorithm: 'astar' | 'mlp_policy'
   readonly grid_width: number
   readonly grid_height: number
   readonly cell_size_m: number

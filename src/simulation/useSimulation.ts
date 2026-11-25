@@ -1,4 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
+import { loadMlpPolicy, planWithPolicy } from '../ml/browserPolicy'
+import type { Policy } from '../ml/policy'
 import { cellToWorld, GRID, worldToCell, type GridCell } from '../map/coordinates'
 import { createGridMap, isBlocked, listObstacles, toggleObstacle, type GridMap } from '../map/gridMap'
 import { pathCost } from '../pathfinding/aStar'
@@ -13,7 +15,7 @@ import {
   planRoute,
   replanOrigin,
 } from './route'
-import type { DriveStatus, SimEvent, SimEventInput, TripStats } from './types'
+import type { DriveStatus, PlannerId, PolicyStopReason, SimEvent, SimEventInput, TripStats } from './types'
 
 const ROBOT_START_CELL: GridCell = { col: 9, row: 10 }
 const MAX_EVENTS = 8
@@ -44,6 +46,10 @@ export function useSimulation() {
   const [replanCount, setReplanCount] = useState(0)
   /** Recorded runs in this session (including an active one). */
   const [runCount, setRunCount] = useState(0)
+  /** Who plans routes for new goals (see PlannerId). */
+  const [planner, setPlannerState] = useState<PlannerId>('astar')
+  /** Loading state of the learned policy model (fetched the first time it is selected). */
+  const [policyStatus, setPolicyStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [recorder] = useState(() =>
     createDriveRecorder({ source: 'manual', runIdPrefix: `manual-${compactTimestamp(new Date())}` }),
   )
@@ -53,7 +59,11 @@ export function useSimulation() {
   const tripRef = useRef<TripStats>({ distance: 0, elapsed: 0 })
   const progressRef = useRef(0)
   const pathRef = useRef<GridCell[] | null>(null)
+  /** True when the current route ends on the goal. */
   const reachableRef = useRef(true)
+  /** Set when the current route is a policy rollout that stops short of the goal. */
+  const stopReasonRef = useRef<PolicyStopReason | null>(null)
+  const policyRef = useRef<Policy | null>(null)
   const statusRef = useRef<DriveStatus>('idle')
   const startTimeRef = useRef<number | null>(null)
   const eventIdRef = useRef(0)
@@ -77,7 +87,9 @@ export function useSimulation() {
     travelTimeS: tripRef.current.elapsed,
     // Same rule as headless runs: null without a plan or once the route is finished.
     currentWaypoint:
-      reachableRef.current && pathRef.current && progressRef.current < pathRef.current.length
+      (reachableRef.current || stopReasonRef.current !== null) &&
+      pathRef.current &&
+      progressRef.current < pathRef.current.length
         ? progressRef.current
         : null,
     status: frameStatus,
@@ -90,20 +102,49 @@ export function useSimulation() {
     setEvents((current) => [entry, ...current].slice(0, MAX_EVENTS))
   }, [])
 
-  /** Plans to `target` and returns the result and its origin cell; keeps a paused robot paused. */
+  /**
+   * Plans to `target` with the selected planner and returns the route, whether it reaches the goal,
+   * the origin cell and the A* reference distance. Keeps a paused robot paused.
+   * A policy rollout that stops short is still driven up to where it stops; the robot is then `stuck`.
+   */
   const plan = useCallback(
     (onMap: GridMap, target: GridCell, keepPaused: boolean) => {
       const origin = replanOrigin(path, progressRef.current, robotCell())
-      const result = planRoute(onMap, origin, target)
-      reachableRef.current = result.reachable
+      let route: GridCell[]
+      let arrives: boolean
+      let stop: PolicyStopReason | null = null
+      let referenceCost: number | null
+      if (planner === 'mlp_policy' && policyRef.current) {
+        const policyPlan = planWithPolicy(onMap, origin, target, policyRef.current)
+        route = policyPlan.path
+        arrives = policyPlan.outcome === 'arrived'
+        stop = policyPlan.outcome === 'arrived' ? null : policyPlan.outcome
+        referenceCost = policyPlan.referenceCost
+      } else {
+        const result = planRoute(onMap, origin, target)
+        route = result.path
+        arrives = result.reachable
+        referenceCost = result.reachable ? pathCost(result.path) : null
+      }
+      reachableRef.current = arrives
+      stopReasonRef.current = stop
       progressRef.current = 0
-      setPath(result.path)
+      setPath(route)
       setProgress(0)
-      if (!result.reachable) setStatus('unreachable')
-      else setStatus(keepPaused ? 'paused' : 'moving')
-      return { ...result, origin }
+      if (arrives || (stop !== null && route.length > 1)) setStatus(keepPaused ? 'paused' : 'moving')
+      else if (stop !== null) {
+        // The policy cannot make a single move from here.
+        setStatus('stuck')
+        log({ kind: 'policy-stuck', reason: stop, moves: 0 })
+      } else setStatus('unreachable')
+      return {
+        path: route,
+        reachable: arrives,
+        origin,
+        referenceDistance: referenceCost === null ? null : referenceCost * GRID.cellSize,
+      }
     },
-    [path],
+    [path, planner, log],
   )
 
   const setGoalAt = useCallback(
@@ -126,13 +167,21 @@ export function useSimulation() {
         goal: cell,
         plannedPathLengthM: plannedDistance,
         startedAt: new Date().toISOString(),
+        algorithm: planner,
       })
       setRunCount((count) => count + 1)
 
-      if (plannedDistance !== null) log({ kind: 'goal-set', goal: cell, plannedDistance })
-      else log({ kind: 'unreachable', goal: cell })
+      if (planner === 'astar' && !result.reachable) log({ kind: 'unreachable', goal: cell })
+      else
+        log({
+          kind: 'goal-set',
+          goal: cell,
+          planner,
+          plannedDistance: pathLength(result.path),
+          referenceDistance: result.referenceDistance,
+        })
     },
-    [map, plan, log, recorder],
+    [map, planner, plan, log, recorder],
   )
 
   const toggleObstacleAt = useCallback(
@@ -147,8 +196,9 @@ export function useSimulation() {
       if (!goal || status === 'arrived' || status === 'idle') return
       const removed = !isBlocked(nextMap, cell)
       const pathBroken = path !== null && !isRemainingPathValid(nextMap, path, progressRef.current)
-      // A removal may open a shorter route or make an unreachable goal reachable.
-      if (!(removed || pathBroken || status === 'unreachable')) return
+      // A removal may open a shorter route or make an unreachable goal reachable; any edit may
+      // change a stuck policy's rollout.
+      if (!(removed || pathBroken || status === 'unreachable' || status === 'stuck')) return
 
       const result = plan(nextMap, goal, status === 'paused')
       const plannedDistance = result.reachable ? pathLength(result.path) : null
@@ -197,6 +247,7 @@ export function useSimulation() {
     const current = path && progressRef.current < path.length ? path[progressRef.current] : null
     recorder.endRun('cancelled', frameNow('idle'))
     reachableRef.current = false
+    stopReasonRef.current = null
     progressRef.current = 0
     setGoal(null)
     setPath(current ? [current] : null)
@@ -204,6 +255,30 @@ export function useSimulation() {
     setStatus('idle')
     log({ kind: 'cancelled' })
   }, [goal, path, log, recorder])
+
+  /**
+   * Chooses the planner for new goals. The policy model is fetched the first time it is chosen.
+   * A goal in progress is cancelled so one recorded run never mixes planners.
+   */
+  const selectPlanner = useCallback(
+    async (next: PlannerId) => {
+      if (next === planner) return
+      if (next === 'mlp_policy' && !policyRef.current) {
+        setPolicyStatus('loading')
+        try {
+          policyRef.current = await loadMlpPolicy()
+          setPolicyStatus('ready')
+        } catch (error) {
+          console.error('Failed to load the policy model', error)
+          setPolicyStatus('error')
+          return
+        }
+      }
+      if (goal) cancel()
+      setPlannerState(next)
+    },
+    [planner, goal, cancel],
+  )
 
   /** Called by the robot controller each time it reaches a waypoint. */
   const reportProgress = useCallback((next: number) => {
@@ -213,7 +288,15 @@ export function useSimulation() {
 
   /** Called by the robot controller when it reaches the last waypoint. */
   const reportRouteComplete = useCallback(() => {
-    if (!reachableRef.current) return
+    if (!reachableRef.current) {
+      const reason = stopReasonRef.current
+      if (reason === null) return
+      // The policy's rollout ends here without reaching the goal; the run stays open (like
+      // `unreachable`) so an obstacle edit can replan it.
+      setStatus('stuck')
+      log({ kind: 'policy-stuck', reason, moves: (pathRef.current?.length ?? 1) - 1 })
+      return
+    }
     setStatus('arrived')
     recorder.endRun('arrived', frameNow('arrived'))
     const { distance, elapsed } = tripRef.current
@@ -250,6 +333,9 @@ export function useSimulation() {
     progress,
     status,
     events,
+    planner,
+    policyStatus,
+    selectPlanner,
     replanCount,
     runCount,
     poseRef,

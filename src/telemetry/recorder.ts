@@ -44,6 +44,8 @@ export interface RunStartInput {
   plannedPathLengthM: number | null
   /** ISO wall clock for manual runs, null for auto runs. */
   startedAt: string | null
+  /** Planner of this run (default 'astar'). */
+  algorithm?: DriveRun['algorithm']
 }
 
 export interface FrameInput {
@@ -224,7 +226,7 @@ export function createDriveRecorder(options: RecorderOptions): DriveRecorder {
           source: options.source,
           experiment_id: experimentId,
           map_id: mapId(map),
-          algorithm: 'astar',
+          algorithm: input.algorithm ?? 'astar',
           grid_width: map.grid_width,
           grid_height: map.grid_height,
           cell_size_m: map.cell_size_m,
