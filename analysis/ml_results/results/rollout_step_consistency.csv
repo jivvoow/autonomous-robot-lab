@@ -1,0 +1,10 @@
+split,policy,reachable_episodes,follows_expert_path_exactly,first_deviation_suboptimal,first_deviation_other_optimal
+val,greedy,490,176,285,29
+val,mlp,490,214,174,102
+val,logreg,490,108,204,178
+test,greedy,488,182,288,18
+test,mlp,488,208,162,118
+test,logreg,488,123,194,171
+test_ood,greedy,201,20,165,16
+test_ood,mlp,201,27,119,55
+test_ood,logreg,201,15,137,49
