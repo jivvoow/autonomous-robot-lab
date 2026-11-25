@@ -1,0 +1,11 @@
+a,b,shared
+train,val,0
+train,test,0
+train,test_ood,0
+val,test,0
+val,test_ood,0
+test,test_ood,0
+train,bench-v1,0
+val,bench-v1,0
+test,bench-v1,0
+test_ood,bench-v1,0

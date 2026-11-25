@@ -1,0 +1,4 @@
+split,samples,in_train_recomputed,share,in_train_manifest,in_train_same_label
+val,9470,3,0.0003167898627,3,3
+test,9163,0,0,0,0
+test_ood,9549,0,0,0,0

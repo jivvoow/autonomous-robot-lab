@@ -1,0 +1,129 @@
+check,passed,n_checked,detail
+manifest window/goal layout matches script constants,True,1,
+16 data files: bytes and SHA-256 equal manifest.files,True,16,
+train: samples rows == windows bytes/121 == goal bytes/24 == counts.samples,True,445440,"rows 445440, windows 445440.0, goals 445440.0, manifest 445440"
+val: samples rows == windows bytes/121 == goal bytes/24 == counts.samples,True,9470,"rows 9470, windows 9470.0, goals 9470.0, manifest 9470"
+test: samples rows == windows bytes/121 == goal bytes/24 == counts.samples,True,9163,"rows 9163, windows 9163.0, goals 9163.0, manifest 9163"
+test_ood: samples rows == windows bytes/121 == goal bytes/24 == counts.samples,True,9549,"rows 9549, windows 9549.0, goals 9549.0, manifest 9549"
+train: episodes rows == counts.maps,True,3000,3000 vs 3000
+train: failed maps == counts.failed,True,3000,0
+train: reachable/unreachable == counts,True,3000,2923/77
+train: sum(states) == counts.states and samples == states x 8,True,3000,
+train: split column constant,True,448440,
+train: map_id unique,True,3000,
+"train: maps per (grid, density) == split_configs",True,3000,"{(20, 0.05): 375, (20, 0.1): 375, (20, 0.2): 375, (20, 0.3): 375, (50, 0.05): 375, (50, 0.1): 375, (50, 0.2): 375, (50, 0.3): 375}"
+train: reachable episodes have states == path_cells - 1 >= 1 and optimal_cost,True,2923,
+"train: unreachable episodes have states == 0, no path_cells/optimal_cost",True,77,
+train: rows come in blocks of 8 symmetries (0..7) of the same state,True,445440,
+train: every sample joins to one episode with equal seed/size/density/goal,True,445440,
+train: samples per map == states x 8,True,2923,
+train: expert_action in optimal_mask,True,445440,0 rows
+train: optimal_mask subset of valid_mask,True,445440,0 rows
+"train: expert_action in 0..7, masks in 1..255",True,445440,
+"train: window values in {0,1}",True,53898240,
+train: window centre cell == 0,True,445440,
+train: valid_mask == legal moves recomputed from the window,True,445440,0 rows
+"train: goal features == recomputed from (col,row,goal,symmetry)",True,445440,max abs err 0
+train: no state on the goal (norm > 0),True,445440,
+"train: expert path is contiguous (step k + action == step k+1, last + action == goal), steps 0..n-1",True,55680,
+train: cost_to_go drops by the expert action cost each step and equals it on the last step,True,55680,max err 2.13e-14
+train: step 0 == episode start and cost_to_go == optimal_cost,True,2923,
+"train: optimal_cost >= octile(start, goal) (A* cost is never below the heuristic)",True,2923,
+train: symmetry k window == identity window permuted by k,True,445440,
+train: symmetry k expert_action == identity action mapped by k,True,445440,
+train: symmetry k optimal/valid masks == identity masks mapped by k,True,445440,
+val: episodes rows == counts.maps,True,504,504 vs 504
+val: failed maps == counts.failed,True,504,0
+val: reachable/unreachable == counts,True,504,490/14
+val: sum(states) == counts.states and samples == states x 1,True,504,
+val: split column constant,True,9974,
+val: map_id unique,True,504,
+"val: maps per (grid, density) == split_configs",True,504,"{(20, 0.05): 63, (20, 0.1): 63, (20, 0.2): 63, (20, 0.3): 63, (50, 0.05): 63, (50, 0.1): 63, (50, 0.2): 63, (50, 0.3): 63}"
+val: reachable episodes have states == path_cells - 1 >= 1 and optimal_cost,True,490,
+"val: unreachable episodes have states == 0, no path_cells/optimal_cost",True,14,
+val: symmetry == 0 for every row (not augmented),True,9470,
+val: every sample joins to one episode with equal seed/size/density/goal,True,9470,
+val: samples per map == states x 1,True,490,
+val: expert_action in optimal_mask,True,9470,0 rows
+val: optimal_mask subset of valid_mask,True,9470,0 rows
+"val: expert_action in 0..7, masks in 1..255",True,9470,
+"val: window values in {0,1}",True,1145870,
+val: window centre cell == 0,True,9470,
+val: valid_mask == legal moves recomputed from the window,True,9470,0 rows
+"val: goal features == recomputed from (col,row,goal,symmetry)",True,9470,max abs err 0
+val: no state on the goal (norm > 0),True,9470,
+"val: expert path is contiguous (step k + action == step k+1, last + action == goal), steps 0..n-1",True,9470,
+val: cost_to_go drops by the expert action cost each step and equals it on the last step,True,9470,max err 1.42e-14
+val: step 0 == episode start and cost_to_go == optimal_cost,True,490,
+"val: optimal_cost >= octile(start, goal) (A* cost is never below the heuristic)",True,490,
+test: episodes rows == counts.maps,True,504,504 vs 504
+test: failed maps == counts.failed,True,504,0
+test: reachable/unreachable == counts,True,504,488/16
+test: sum(states) == counts.states and samples == states x 1,True,504,
+test: split column constant,True,9667,
+test: map_id unique,True,504,
+"test: maps per (grid, density) == split_configs",True,504,"{(20, 0.05): 63, (20, 0.1): 63, (20, 0.2): 63, (20, 0.3): 63, (50, 0.05): 63, (50, 0.1): 63, (50, 0.2): 63, (50, 0.3): 63}"
+test: reachable episodes have states == path_cells - 1 >= 1 and optimal_cost,True,488,
+"test: unreachable episodes have states == 0, no path_cells/optimal_cost",True,16,
+test: symmetry == 0 for every row (not augmented),True,9163,
+test: every sample joins to one episode with equal seed/size/density/goal,True,9163,
+test: samples per map == states x 1,True,488,
+test: expert_action in optimal_mask,True,9163,0 rows
+test: optimal_mask subset of valid_mask,True,9163,0 rows
+"test: expert_action in 0..7, masks in 1..255",True,9163,
+"test: window values in {0,1}",True,1108723,
+test: window centre cell == 0,True,9163,
+test: valid_mask == legal moves recomputed from the window,True,9163,0 rows
+"test: goal features == recomputed from (col,row,goal,symmetry)",True,9163,max abs err 0
+test: no state on the goal (norm > 0),True,9163,
+"test: expert path is contiguous (step k + action == step k+1, last + action == goal), steps 0..n-1",True,9163,
+test: cost_to_go drops by the expert action cost each step and equals it on the last step,True,9163,max err 9.99e-15
+test: step 0 == episode start and cost_to_go == optimal_cost,True,488,
+"test: optimal_cost >= octile(start, goal) (A* cost is never below the heuristic)",True,488,
+test_ood: episodes rows == counts.maps,True,300,300 vs 300
+test_ood: failed maps == counts.failed,True,300,0
+test_ood: reachable/unreachable == counts,True,300,201/99
+test_ood: sum(states) == counts.states and samples == states x 1,True,300,
+test_ood: split column constant,True,9849,
+test_ood: map_id unique,True,300,
+"test_ood: maps per (grid, density) == split_configs",True,300,"{(20, 0.4): 75, (50, 0.4): 75, (100, 0.1): 50, (100, 0.2): 50, (100, 0.3): 50}"
+test_ood: reachable episodes have states == path_cells - 1 >= 1 and optimal_cost,True,201,
+"test_ood: unreachable episodes have states == 0, no path_cells/optimal_cost",True,99,
+test_ood: symmetry == 0 for every row (not augmented),True,9549,
+test_ood: every sample joins to one episode with equal seed/size/density/goal,True,9549,
+test_ood: samples per map == states x 1,True,201,
+test_ood: expert_action in optimal_mask,True,9549,0 rows
+test_ood: optimal_mask subset of valid_mask,True,9549,0 rows
+"test_ood: expert_action in 0..7, masks in 1..255",True,9549,
+"test_ood: window values in {0,1}",True,1155429,
+test_ood: window centre cell == 0,True,9549,
+test_ood: valid_mask == legal moves recomputed from the window,True,9549,0 rows
+"test_ood: goal features == recomputed from (col,row,goal,symmetry)",True,9549,max abs err 0
+test_ood: no state on the goal (norm > 0),True,9549,
+"test_ood: expert path is contiguous (step k + action == step k+1, last + action == goal), steps 0..n-1",True,9549,
+test_ood: cost_to_go drops by the expert action cost each step and equals it on the last step,True,9549,max err 1.71e-14
+test_ood: step 0 == episode start and cost_to_go == optimal_cost,True,201,
+"test_ood: optimal_cost >= octile(start, goal) (A* cost is never below the heuristic)",True,201,
+map_id overlap train x val == 0,True,3504,
+map_id overlap train x test == 0,True,3504,
+map_id overlap train x test_ood == 0,True,3300,
+map_id overlap val x test == 0,True,1008,
+map_id overlap val x test_ood == 0,True,804,
+map_id overlap test x test_ood == 0,True,804,
+benchmark v1 maps.csv has manifest.benchmark_v1_maps.map_ids ids,True,600,
+map_id overlap train x bench-v1 == 0,True,3000,
+map_id overlap val x bench-v1 == 0,True,504,
+map_id overlap test x bench-v1 == 0,True,504,
+map_id overlap test_ood x bench-v1 == 0,True,300,
+manifest leakage.hard_failures empty,True,1,
+manifest verification issues empty,True,4,
+train augmented class counts == 2 x raw orthogonal/diagonal totals (D4 orbit identity),True,445440,
+manifest balance train/raw == recomputed,True,55680,
+manifest balance train/augmented == recomputed,True,445440,
+manifest balance val/raw == recomputed,True,9470,
+manifest balance test/raw == recomputed,True,9163,
+manifest balance test_ood/raw == recomputed,True,9549,
+train unique observations == manifest.train_unique_observations,True,445440,445408
+val: observation overlap with train == manifest,True,9470,3
+test: observation overlap with train == manifest,True,9163,0
+test_ood: observation overlap with train == manifest,True,9549,0
