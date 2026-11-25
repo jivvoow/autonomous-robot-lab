@@ -13,9 +13,14 @@ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.met
  * instead of discovering it only after the entry has run.
  */
 function preloadSceneChunk(): Plugin {
+  // Resolved `base` (e.g. '/autonomous-robot-lab/' for a GitHub Pages project site).
+  let base = '/'
   return {
     name: 'robot-lab:preload-scene-chunk',
     apply: 'build',
+    configResolved(config) {
+      base = config.base
+    },
     transformIndexHtml: {
       order: 'post',
       handler(_html, ctx) {
@@ -24,7 +29,7 @@ function preloadSceneChunk(): Plugin {
         )
         if (!chunk) return []
         return [
-          { tag: 'link', attrs: { rel: 'modulepreload', crossorigin: '', href: `/${chunk.fileName}` }, injectTo: 'head' },
+          { tag: 'link', attrs: { rel: 'modulepreload', crossorigin: '', href: `${base}${chunk.fileName}` }, injectTo: 'head' },
         ]
       },
     },
