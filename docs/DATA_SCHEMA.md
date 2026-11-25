@@ -2,7 +2,7 @@
 
 Autonomous Robot Lab의 주행 데이터 형식입니다. 타입 정의의 단일 출처는 [`src/telemetry/schema.ts`](../src/telemetry/schema.ts)이며, 이 문서는 필드의 의미와 측정 방법을 설명합니다.
 
-- **스키마 버전:** `1.0.0` (`TELEMETRY_SCHEMA_VERSION`). 필드를 추가하면 minor, 이름 변경·삭제는 major를 올립니다.
+- **스키마 버전:** `1.1.0` (`TELEMETRY_SCHEMA_VERSION`). 1.1.0에서 수동 주행의 `algorithm`에 `mlp_policy`, 로봇 상태에 `stuck`이 추가됐다(1.0.0 데이터는 그대로 유효). 필드를 추가하면 minor, 이름 변경·삭제는 major를 올립니다.
 - **범위:** 주행 기록(Phase 5, 스키마 `1.0.0`, [`src/telemetry/schema.ts`](../src/telemetry/schema.ts))과 내비게이션 벤치마크(Phase 6, 스키마 `1.0.0`, [`src/benchmark/schema.ts`](../src/benchmark/schema.ts))를 다룹니다. 실험 방법은 [EXPERIMENT_DESIGN.md](EXPERIMENT_DESIGN.md)에 있습니다.
 - **성격:** 모든 값은 **시뮬레이션 데이터**입니다. 로봇 이동은 속도·회전 속도 제한이 있는 운동학 모델이며 물리 시뮬레이션이 아닙니다.
 
@@ -33,7 +33,7 @@ Autonomous Robot Lab의 주행 데이터 형식입니다. 타입 정의의 단�
 | `source` | `manual` \| `auto` | 데이터 출처 |
 | `experiment_id` | string \| null | 자동 실험 식별자. 수동 주행은 null |
 | `map_id` | string | 지도 스냅샷의 결정론적 해시 (아래 참고) |
-| `algorithm` | `astar` | 경로 계획 알고리즘. Phase 5에서는 A\*만 사용 |
+| `algorithm` | `astar` \| `mlp_policy` | 경로 계획 방식. `mlp_policy`는 Simulation에서 학습된 MLP 정책으로 주행한 수동 런(1.1.0). 정책 롤아웃이 목표에 닿지 못하면 `planned_path_length_m`은 null, 로봇 상태는 `stuck` |
 | `grid_width`, `grid_height` | int | 격자 칸 수 |
 | `cell_size_m` | number | 칸 크기 (m) |
 | `obstacle_count` | int | 런 시작 시 장애물 칸 수 |

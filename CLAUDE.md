@@ -101,7 +101,7 @@ data/       # 커밋된 데이터셋 (수정 금지, 다시 생성만)
 - 3D 씬 색상은 `src/scene/palette.ts`에 두고, UI 토큰과 겹치는 값은 동기화한다.
 - 강조색(accent, 파란색 `#5c8dff`)은 상태·인터랙션 신호에만 아껴 쓴다. 차트의 WA\* 계열은 보라색 `series` 토큰.
 - **정체성 구분:** 사용자의 이전 프로젝트(BREACH60: 네온 초록, JetBrains Mono, 대문자+넓은 자간 터미널 스타일)와 겹치지 않게 한다. 초록/청록 강조색, 전면 고정폭 글꼴, 대문자+넓은 자간 라벨을 다시 도입하지 않는다.
-- **UI 언어:** 이름·지표명·기술 용어는 영어(제품명, Simulation/Experiments/Analytics, Status·Driven 같은 필드명, A\*·MLP·OOD·seed, 파일명·단위), 설명·안내·버튼 동작·상태값·로그 문장·오류 메시지는 자연스러운 한국어. 한글은 IBM Plex Sans KR로 표시되며 고정폭(Plex Mono) 요소에는 한글을 넣지 않는다.
+- **UI 언어:** Simulation 화면(관제 패널·툴바·로그·상태)은 **전부 영어**(사용자 결정). Experiments·Analytics는 영어/한국어 혼합: 이름·지표명·기술 용어는 영어(Status, A\*, MLP, OOD, seed, 파일명·단위), 설명·안내·버튼 동작·메시지는 자연스러운 한국어. 한글은 IBM Plex Sans KR로 표시되며 고정폭(Plex Mono) 요소에는 한글을 넣지 않는다.
 - 글꼴: IBM Plex Sans(기본: 제목·내비게이션·버튼·라벨·캡션, 문장형/Title Case)와 IBM Plex Mono(숫자·좌표·셀 ID·시간·파일명 등 데이터 값만, `tabular-nums`). `@fontsource`로 로컬 번들(OFL-1.1, latin 서브셋).
 - UI 오버레이는 캔버스 조작을 막지 않도록 `pointer-events-none`을 기본으로 하고, 조작이 필요한 요소에만 다시 켠다.
 - 카드·텍스트·장식을 늘리기보다 정리한다.
@@ -139,10 +139,11 @@ data/       # 커밋된 데이터셋 (수정 금지, 다시 생성만)
 ## 현재 상태 · 다음 작업
 
 - **현재:** Phase 10-5 완료 — 사전 고정(ML_DESIGN §11) 후 test·test_ood 최종 평가 1회 실행(`ml/eval/test`, `ml/eval/test_ood`), 분석·보고서 `analysis/analyze_ml_results.py`·[docs/ML_RESULTS.md](docs/ML_RESULTS.md). **최종 평가가 끝났으므로 ml-v1 test 결과를 보고 모델을 고치지 않는다.** 개선 실험은 새 데이터셋·새 test 분할로만.
+  - Phase 10-6 완료: Simulation의 `Planner`(A\* / MLP policy). 정책 모드는 `src/ml/browserPolicy.ts`가 오프라인 평가와 같은 롤아웃 규칙으로 경로를 만들고, 목표 미도달 시 상태 `stuck`. 주행 기록 스키마 1.1.0(`algorithm: mlp_policy`). 한글 글꼴은 Experiments/Analytics 청크에서만 로드(`src/ui/koreanFont.ts`).
   - 3D 장면(three.js·R3F)은 `scene/SimulationScene.tsx` 경계로 별도 청크이며 index.html에서 modulepreload한다. React.lazy/Suspense를 쓰지 않는다(React의 Suspense reveal throttling이 첫 3D 프레임을 ~170ms 늦췄음).
   - 렌더링된 로봇은 `robot/displaySmoothing.ts`의 표시용 자세를 따른다. 텔레메트리·데이터는 항상 `poseRef`(운동학 자세)를 쓴다. 운동학(`simulation/motion.ts`)을 바꾸면 커밋된 데이터셋 재현성이 깨진다.
   - `robot-lab:scene-ready` User Timing 마크로 3D 준비 시점을 측정한다.
-- **다음:** Phase 10-6(선택, 별도 승인) — 검증된 MLP 정책을 브라우저 Simulation에 연결(Planner: A\* / Learned policy). 후속 연구 후보: 롤아웃 트레이스, DAgger, 반복 회피/기억, 15×15 창 또는 CNN, 고밀도 학습 데이터.
+- **다음:** 사용자 결정 대기. 후속 연구 후보: 롤아웃 트레이스, DAgger, 반복 회피/기억, 15×15 창 또는 CNN, 고밀도 학습 데이터 — 새 데이터셋·새 test 분할로만.
 - **알려진 사항:** 3D 청크는 972 kB(gzip 259 kB)이며 대부분 three.js(565 kB)·React Three Fiber(163 kB)다. 첫 화면에 필요하므로 크기 자체는 줄이지 않았다. 운동학상 45° 꺾임에서의 짧은 제자리 회전은 그대로이고(데이터 일관성), 화면에서만 부드럽게 보간한다. R3F가 `THREE.Clock` deprecation 경고를 콘솔에 출력함(라이브러리 내부, 기능 영향 없음).
 
 ## 멀티에이전트 오케스트레이션
