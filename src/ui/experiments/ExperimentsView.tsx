@@ -1,3 +1,4 @@
+import '../koreanFont'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { ExperimentData } from '../../benchmark/analytics'
 import { algorithmKey } from '../../benchmark/runner'

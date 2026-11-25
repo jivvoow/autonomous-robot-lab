@@ -1,3 +1,4 @@
+import '../koreanFont'
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { AnalyticsFilter, AnalyticsSummary, ExperimentData } from '../../benchmark/analytics'
 import { summarize } from '../../benchmark/aggregate'
