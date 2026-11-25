@@ -1,0 +1,6374 @@
+{
+  "eval_schema_version": "1.0.0",
+  "ml_schema_version": "1.0.0",
+  "feature_version": "local-window-11@1",
+  "split": "test_ood",
+  "final": true,
+  "dataset": {
+    "id": "ml-v1",
+    "dir": "data/ml/ml-v1",
+    "manifest_sha256": "12fad15e370b054646d4ca239214a6de457caf8eb8a5af37f5e522a8a9502e81"
+  },
+  "models": {
+    "mlp": {
+      "file": "models/policy-mlp-v1.json",
+      "model_id": "policy-mlp-v1",
+      "candidate": "mlp_128x64_a0.001",
+      "sha256": "b99d9067e668faeeeb43fa6d31e3c36ecc102ff7c3a28aa37351e39e7dbc683d",
+      "sha256_matches_training_export": true,
+      "parity": {
+        "rows": 64,
+        "max_abs_diff": 5.551115123125783e-16
+      }
+    },
+    "logreg": {
+      "file": "models/policy-logreg-v1.json",
+      "model_id": "policy-logreg-v1",
+      "candidate": "logreg_C0.1",
+      "sha256": "aed8dbd61e567f2af241153c3597fbfba4bc4b1a997e99dc134cd8db9465a7d4",
+      "sha256_matches_training_export": true,
+      "parity": {
+        "rows": 64,
+        "max_abs_diff": 1.6653345369377348e-15
+      }
+    }
+  },
+  "protocol": {
+    "policies": [
+      "expert_astar",
+      "greedy",
+      "random_valid",
+      "logreg",
+      "mlp"
+    ],
+    "step_budget": "stepBudget(optimal_steps) = 3 × optimal_steps + 10 (evalSchema.ts)",
+    "unreachable_episodes": "expert_astar: not_attempted. Other policies run with stepBudget(max(|dCol|, |dRow|)) (fewest moves on an obstacle-free grid) and can never succeed; excluded from success rates, counted in outcomes_unreachable.",
+    "loop_rule": "second visit of any cell (start included) ends deterministic policies as loop; random_valid is exempt",
+    "greedy": "port of ml/train_policy.py reconstruct_goal / greedy_scores, ties within 1e-9 → lowest action index",
+    "learned": "argmax of logits over the window valid-action mask, ties → lowest action index",
+    "random_valid": "uniform over valid actions, mulberry32 seeded with deriveSeed(1592592913, map_seed)",
+    "drive": "followPath + ROBOT_LIMITS {\"maxSpeed\":1.2,\"maxTurnRate\":3.5}, dt = 0.016666666666666666 s, start heading 0; driven_distance_m only for successes, expert_driven_distance_m for every reachable episode",
+    "decision_timing": "performance.now() around observe + mask + act, per decision; explicit discarded warm-up over the first 50 episodes; expert not timed. Pooled over decisions in each group.",
+    "on_policy_optimal_rate": "Σ optimal_moves / Σ steps over reachable episodes: optimal-action rate on the states the policy actually visits (optimal set from the cost-to-go field of the goal)",
+    "independence_reference_success": "REFERENCE ONLY, not a result: mean over reachable episodes of acc^optimal_steps with acc = val expert-path masked optimal accuracy from ml/reports, i.e. success predicted if every move were independently optimal with that probability"
+  },
+  "step_accuracy_self_check": [
+    {
+      "policy": "greedy",
+      "report_candidate": "greedy",
+      "n": 9470,
+      "optimal_hits": 7887,
+      "expert_hits": 7797,
+      "ts_optimal_accuracy": 0.8328405491024288,
+      "ts_expert_accuracy": 0.8233368532206969,
+      "python_optimal_accuracy": 0.8328405491024288,
+      "python_expert_accuracy": 0.8233368532206969,
+      "equal": true
+    },
+    {
+      "policy": "logreg",
+      "report_candidate": "logreg_C0.1",
+      "n": 9470,
+      "optimal_hits": 8726,
+      "expert_hits": 8362,
+      "ts_optimal_accuracy": 0.9214361140443506,
+      "ts_expert_accuracy": 0.8829989440337909,
+      "python_optimal_accuracy": 0.9214361140443506,
+      "python_expert_accuracy": 0.8829989440337909,
+      "equal": true
+    },
+    {
+      "policy": "mlp",
+      "report_candidate": "mlp_128x64_a0.001",
+      "n": 9470,
+      "optimal_hits": 8946,
+      "expert_hits": 8754,
+      "ts_optimal_accuracy": 0.9446673706441394,
+      "ts_expert_accuracy": 0.9243928194297782,
+      "python_optimal_accuracy": 0.9446673706441394,
+      "python_expert_accuracy": 0.9243928194297782,
+      "equal": true
+    }
+  ],
+  "counts": {
+    "episodes": 300,
+    "reachable": 201,
+    "unreachable": 99
+  },
+  "files": {
+    "episodes-expert_astar.csv": {
+      "bytes": 40150,
+      "sha256": "ddc76e803c864e90667c3c4604e7bdd751d44fdf5046d1c0f2910698e20080c9",
+      "rows": 300
+    },
+    "episodes-greedy.csv": {
+      "bytes": 47465,
+      "sha256": "3695d86f419d6742c9cc2a26d06fa89f2dd17b097e0d2236c714a1cf2263a6be",
+      "rows": 300
+    },
+    "episodes-random_valid.csv": {
+      "bytes": 50873,
+      "sha256": "21a515d7da372091380e1096b34a301a14e482ea607d6fc99663e0b5219124b0",
+      "rows": 300
+    },
+    "episodes-logreg.csv": {
+      "bytes": 52383,
+      "sha256": "e5b9fd4f47f47efdb3b9645014b9928515c9f880462b2bc640c713fd683bc3a3",
+      "rows": 300
+    },
+    "episodes-mlp.csv": {
+      "bytes": 51079,
+      "sha256": "a9fa14924f2355559687c66181c1fdbb8a4e0cfd3c88571dd0a6b15156ab2646",
+      "rows": 300
+    }
+  },
+  "policies": {
+    "expert_astar": {
+      "model_id": null,
+      "expert_path_step_optimal_accuracy_val": null,
+      "groups": {
+        "all": {
+          "episodes": 300,
+          "reachable": 201,
+          "unreachable": 99,
+          "success": {
+            "k": 201,
+            "n": 201,
+            "rate": 1,
+            "wilson_low": 0.9812466731939421,
+            "wilson_high": 0.9999999999999999
+          },
+          "outcomes_reachable": {
+            "arrived": 201,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 99
+          },
+          "cost_ratio": {
+            "n": 201,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "driven_distance_ratio": {
+            "n": 201,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 9549,
+            "steps": 9549,
+            "rate": 1
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 201,
+            "share": 0
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 201,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20": {
+          "episodes": 75,
+          "reachable": 26,
+          "unreachable": 49,
+          "success": {
+            "k": 26,
+            "n": 26,
+            "rate": 1,
+            "wilson_low": 0.8712710781407846,
+            "wilson_high": 1
+          },
+          "outcomes_reachable": {
+            "arrived": 26,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 49
+          },
+          "cost_ratio": {
+            "n": 26,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "driven_distance_ratio": {
+            "n": 26,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 331,
+            "steps": 331,
+            "rate": 1
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 26,
+            "share": 0
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 26,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50": {
+          "episodes": 75,
+          "reachable": 28,
+          "unreachable": 47,
+          "success": {
+            "k": 28,
+            "n": 28,
+            "rate": 1,
+            "wilson_low": 0.8793566952341543,
+            "wilson_high": 0.9999999999999998
+          },
+          "outcomes_reachable": {
+            "arrived": 28,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 47
+          },
+          "cost_ratio": {
+            "n": 28,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "driven_distance_ratio": {
+            "n": 28,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 1085,
+            "steps": 1085,
+            "rate": 1
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 28,
+            "share": 0
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 28,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=100": {
+          "episodes": 150,
+          "reachable": 147,
+          "unreachable": 3,
+          "success": {
+            "k": 147,
+            "n": 147,
+            "rate": 1,
+            "wilson_low": 0.9745331366407661,
+            "wilson_high": 1
+          },
+          "outcomes_reachable": {
+            "arrived": 147,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 3
+          },
+          "cost_ratio": {
+            "n": 147,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "driven_distance_ratio": {
+            "n": 147,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 8133,
+            "steps": 8133,
+            "rate": 1
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 147,
+            "share": 0
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 147,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "obstacle_density=0.1": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 50,
+            "n": 50,
+            "rate": 1,
+            "wilson_low": 0.9286524008666414,
+            "wilson_high": 1
+          },
+          "outcomes_reachable": {
+            "arrived": 50,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 50,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "driven_distance_ratio": {
+            "n": 50,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 2292,
+            "steps": 2292,
+            "rate": 1
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 50,
+            "share": 0
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 50,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "obstacle_density=0.2": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 50,
+            "n": 50,
+            "rate": 1,
+            "wilson_low": 0.9286524008666414,
+            "wilson_high": 1
+          },
+          "outcomes_reachable": {
+            "arrived": 50,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 50,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "driven_distance_ratio": {
+            "n": 50,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 2747,
+            "steps": 2747,
+            "rate": 1
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 50,
+            "share": 0
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 50,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "obstacle_density=0.3": {
+          "episodes": 50,
+          "reachable": 47,
+          "unreachable": 3,
+          "success": {
+            "k": 47,
+            "n": 47,
+            "rate": 1,
+            "wilson_low": 0.9244423958360037,
+            "wilson_high": 1
+          },
+          "outcomes_reachable": {
+            "arrived": 47,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 3
+          },
+          "cost_ratio": {
+            "n": 47,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "driven_distance_ratio": {
+            "n": 47,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 3094,
+            "steps": 3094,
+            "rate": 1
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 47,
+            "share": 0
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 47,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "obstacle_density=0.4": {
+          "episodes": 150,
+          "reachable": 54,
+          "unreachable": 96,
+          "success": {
+            "k": 54,
+            "n": 54,
+            "rate": 1,
+            "wilson_low": 0.9335864119091037,
+            "wilson_high": 1
+          },
+          "outcomes_reachable": {
+            "arrived": 54,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 96
+          },
+          "cost_ratio": {
+            "n": 54,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "driven_distance_ratio": {
+            "n": 54,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 1416,
+            "steps": 1416,
+            "rate": 1
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 54,
+            "share": 0
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 54,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.1": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.2": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.3": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.4": {
+          "episodes": 75,
+          "reachable": 26,
+          "unreachable": 49,
+          "success": {
+            "k": 26,
+            "n": 26,
+            "rate": 1,
+            "wilson_low": 0.8712710781407846,
+            "wilson_high": 1
+          },
+          "outcomes_reachable": {
+            "arrived": 26,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 49
+          },
+          "cost_ratio": {
+            "n": 26,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "driven_distance_ratio": {
+            "n": 26,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 331,
+            "steps": 331,
+            "rate": 1
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 26,
+            "share": 0
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 26,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.1": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.2": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.3": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.4": {
+          "episodes": 75,
+          "reachable": 28,
+          "unreachable": 47,
+          "success": {
+            "k": 28,
+            "n": 28,
+            "rate": 1,
+            "wilson_low": 0.8793566952341543,
+            "wilson_high": 0.9999999999999998
+          },
+          "outcomes_reachable": {
+            "arrived": 28,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 47
+          },
+          "cost_ratio": {
+            "n": 28,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "driven_distance_ratio": {
+            "n": 28,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 1085,
+            "steps": 1085,
+            "rate": 1
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 28,
+            "share": 0
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 28,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=100,obstacle_density=0.1": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 50,
+            "n": 50,
+            "rate": 1,
+            "wilson_low": 0.9286524008666414,
+            "wilson_high": 1
+          },
+          "outcomes_reachable": {
+            "arrived": 50,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 50,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "driven_distance_ratio": {
+            "n": 50,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 2292,
+            "steps": 2292,
+            "rate": 1
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 50,
+            "share": 0
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 50,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=100,obstacle_density=0.2": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 50,
+            "n": 50,
+            "rate": 1,
+            "wilson_low": 0.9286524008666414,
+            "wilson_high": 1
+          },
+          "outcomes_reachable": {
+            "arrived": 50,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 50,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "driven_distance_ratio": {
+            "n": 50,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 2747,
+            "steps": 2747,
+            "rate": 1
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 50,
+            "share": 0
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 50,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=100,obstacle_density=0.3": {
+          "episodes": 50,
+          "reachable": 47,
+          "unreachable": 3,
+          "success": {
+            "k": 47,
+            "n": 47,
+            "rate": 1,
+            "wilson_low": 0.9244423958360037,
+            "wilson_high": 1
+          },
+          "outcomes_reachable": {
+            "arrived": 47,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 3
+          },
+          "cost_ratio": {
+            "n": 47,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "driven_distance_ratio": {
+            "n": 47,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 3094,
+            "steps": 3094,
+            "rate": 1
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 47,
+            "share": 0
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 47,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=100,obstacle_density=0.4": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        }
+      }
+    },
+    "greedy": {
+      "model_id": null,
+      "expert_path_step_optimal_accuracy_val": 0.8328405491024288,
+      "groups": {
+        "all": {
+          "episodes": 300,
+          "reachable": 201,
+          "unreachable": 99,
+          "success": {
+            "k": 60,
+            "n": 201,
+            "rate": 0.29850746268656714,
+            "wilson_low": 0.23950682951479899,
+            "wilson_high": 0.36506540666077647
+          },
+          "outcomes_reachable": {
+            "arrived": 60,
+            "loop": 141,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 94,
+            "step_limit": 0,
+            "no_valid_action": 5,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 60,
+            "median": 1.0338309131825536,
+            "p90": 1.142819166501445,
+            "max": 1.2107948077622672
+          },
+          "driven_distance_ratio": {
+            "n": 60,
+            "median": 1.0333133099422582,
+            "p90": 1.1513546513063009,
+            "max": 1.2178370106736067
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 3565,
+            "steps": 4469,
+            "rate": 0.797717610203625
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 39,
+            "successes": 60,
+            "share": 0.65
+          },
+          "first_suboptimal_step": {
+            "n": 180,
+            "median": 2,
+            "p90": 15,
+            "max": 58,
+            "reachable_without_suboptimal": 21,
+            "at_step_0": 55
+          },
+          "decision_ms": {
+            "n": 5001,
+            "median": 0.005999999999858119,
+            "p95": 0.01419999999961874
+          },
+          "independence_reference_success": 0.042103304579357015
+        },
+        "grid_size=20": {
+          "episodes": 75,
+          "reachable": 26,
+          "unreachable": 49,
+          "success": {
+            "k": 15,
+            "n": 26,
+            "rate": 0.5769230769230769,
+            "wilson_low": 0.3894861374659171,
+            "wilson_high": 0.7445555668634343
+          },
+          "outcomes_reachable": {
+            "arrived": 15,
+            "loop": 11,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 47,
+            "step_limit": 0,
+            "no_valid_action": 2,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 15,
+            "median": 1,
+            "p90": 1.0297141673080805,
+            "max": 1.1414213562373097
+          },
+          "driven_distance_ratio": {
+            "n": 15,
+            "median": 1,
+            "p90": 1.0308707269121213,
+            "max": 1.1501703345852565
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 141,
+            "steps": 180,
+            "rate": 0.7833333333333333
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 2,
+            "successes": 15,
+            "share": 0.13333333333333333
+          },
+          "first_suboptimal_step": {
+            "n": 13,
+            "median": 1,
+            "p90": 5.400000000000002,
+            "max": 6,
+            "reachable_without_suboptimal": 13,
+            "at_step_0": 6
+          },
+          "decision_ms": {
+            "n": 436,
+            "median": 0.0078000000003157766,
+            "p95": 0.018525000000181535
+          },
+          "independence_reference_success": 0.23705977298767536
+        },
+        "grid_size=50": {
+          "episodes": 75,
+          "reachable": 28,
+          "unreachable": 47,
+          "success": {
+            "k": 2,
+            "n": 28,
+            "rate": 0.07142857142857142,
+            "wilson_low": 0.019812064115305755,
+            "wilson_high": 0.22645362568399052
+          },
+          "outcomes_reachable": {
+            "arrived": 2,
+            "loop": 26,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 44,
+            "step_limit": 0,
+            "no_valid_action": 3,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 2,
+            "median": 1.033949120447335,
+            "p90": 1.061108416805203,
+            "max": 1.06789824089467
+          },
+          "driven_distance_ratio": {
+            "n": 2,
+            "median": 1.0355705530420596,
+            "p90": 1.0640269954757073,
+            "max": 1.0711411060841192
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 143,
+            "steps": 273,
+            "rate": 0.5238095238095238
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 1,
+            "successes": 2,
+            "share": 0.5
+          },
+          "first_suboptimal_step": {
+            "n": 27,
+            "median": 1,
+            "p90": 7.000000000000011,
+            "max": 15,
+            "reachable_without_suboptimal": 1,
+            "at_step_0": 9
+          },
+          "decision_ms": {
+            "n": 501,
+            "median": 0.009799999999813735,
+            "p95": 0.021400000000539876
+          },
+          "independence_reference_success": 0.028499539840206926
+        },
+        "grid_size=100": {
+          "episodes": 150,
+          "reachable": 147,
+          "unreachable": 3,
+          "success": {
+            "k": 43,
+            "n": 147,
+            "rate": 0.2925170068027211,
+            "wilson_low": 0.2250114707814595,
+            "wilson_high": 0.37059042489822264
+          },
+          "outcomes_reachable": {
+            "arrived": 43,
+            "loop": 104,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 3,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 43,
+            "median": 1.0493499234096202,
+            "p90": 1.1592307881825492,
+            "max": 1.2107948077622672
+          },
+          "driven_distance_ratio": {
+            "n": 43,
+            "median": 1.051238989048872,
+            "p90": 1.1625733501225965,
+            "max": 1.2178370106736067
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 3281,
+            "steps": 4016,
+            "rate": 0.8169820717131474
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 36,
+            "successes": 43,
+            "share": 0.8372093023255814
+          },
+          "first_suboptimal_step": {
+            "n": 140,
+            "median": 3,
+            "p90": 15.200000000000017,
+            "max": 58,
+            "reachable_without_suboptimal": 7,
+            "at_step_0": 40
+          },
+          "decision_ms": {
+            "n": 4064,
+            "median": 0.004600000000209548,
+            "p95": 0.012600000000020373
+          },
+          "independence_reference_success": 0.01021240140983269
+        },
+        "obstacle_density=0.1": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 31,
+            "n": 50,
+            "rate": 0.62,
+            "wilson_low": 0.4815044693099298,
+            "wilson_high": 0.7413721068980641
+          },
+          "outcomes_reachable": {
+            "arrived": 31,
+            "loop": 19,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 31,
+            "median": 1.0485873815186173,
+            "p90": 1.1553994588786647,
+            "max": 1.2014315298064058
+          },
+          "driven_distance_ratio": {
+            "n": 31,
+            "median": 1.051238989048872,
+            "p90": 1.1620135017956992,
+            "max": 1.2121024330303076
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 1588,
+            "steps": 1836,
+            "rate": 0.8649237472766884
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 27,
+            "successes": 31,
+            "share": 0.8709677419354839
+          },
+          "first_suboptimal_step": {
+            "n": 46,
+            "median": 5,
+            "p90": 19.5,
+            "max": 41,
+            "reachable_without_suboptimal": 4,
+            "at_step_0": 10
+          },
+          "decision_ms": {
+            "n": 1836,
+            "median": 0.002300000000104774,
+            "p95": 0.004500000000007276
+          },
+          "independence_reference_success": 0.024042066780164663
+        },
+        "obstacle_density=0.2": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 12,
+            "n": 50,
+            "rate": 0.24,
+            "wilson_low": 0.1429739139699173,
+            "wilson_high": 0.3741268375794292
+          },
+          "outcomes_reachable": {
+            "arrived": 12,
+            "loop": 38,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 12,
+            "median": 1.0561929412959765,
+            "p90": 1.1950581144993628,
+            "max": 1.2107948077622672
+          },
+          "driven_distance_ratio": {
+            "n": 12,
+            "median": 1.0580480019984329,
+            "p90": 1.2041599361066901,
+            "max": 1.2178370106736067
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 1209,
+            "steps": 1474,
+            "rate": 0.8202170963364993
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 9,
+            "successes": 12,
+            "share": 0.75
+          },
+          "first_suboptimal_step": {
+            "n": 47,
+            "median": 4,
+            "p90": 23.599999999999994,
+            "max": 58,
+            "reachable_without_suboptimal": 3,
+            "at_step_0": 13
+          },
+          "decision_ms": {
+            "n": 1474,
+            "median": 0.006899999999859574,
+            "p95": 0.013340000000289329
+          },
+          "independence_reference_success": 0.00530174584057729
+        },
+        "obstacle_density=0.3": {
+          "episodes": 50,
+          "reachable": 47,
+          "unreachable": 3,
+          "success": {
+            "k": 0,
+            "n": 47,
+            "rate": 0,
+            "wilson_low": 0,
+            "wilson_high": 0.07555760416399632
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 47,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 3,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 484,
+            "steps": 706,
+            "rate": 0.6855524079320113
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 47,
+            "median": 1,
+            "p90": 12.399999999999999,
+            "max": 23,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 17
+          },
+          "decision_ms": {
+            "n": 754,
+            "median": 0.007700000000113505,
+            "p95": 0.01537499999985813
+          },
+          "independence_reference_success": 0.0007240931108150595
+        },
+        "obstacle_density=0.4": {
+          "episodes": 150,
+          "reachable": 54,
+          "unreachable": 96,
+          "success": {
+            "k": 17,
+            "n": 54,
+            "rate": 0.3148148148148148,
+            "wilson_low": 0.20679280660052918,
+            "wilson_high": 0.44743444824795103
+          },
+          "outcomes_reachable": {
+            "arrived": 17,
+            "loop": 37,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 91,
+            "step_limit": 0,
+            "no_valid_action": 5,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 17,
+            "median": 1,
+            "p90": 1.0568734636659483,
+            "max": 1.1414213562373097
+          },
+          "driven_distance_ratio": {
+            "n": 17,
+            "median": 1,
+            "p90": 1.0593271693457689,
+            "max": 1.1501703345852565
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 284,
+            "steps": 453,
+            "rate": 0.6269315673289183
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 3,
+            "successes": 17,
+            "share": 0.17647058823529413
+          },
+          "first_suboptimal_step": {
+            "n": 40,
+            "median": 1,
+            "p90": 6,
+            "max": 15,
+            "reachable_without_suboptimal": 14,
+            "at_step_0": 15
+          },
+          "decision_ms": {
+            "n": 937,
+            "median": 0.008800000000519503,
+            "p95": 0.020600000000376862
+          },
+          "independence_reference_success": 0.12891742987417312
+        },
+        "grid_size=20,obstacle_density=0.1": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.2": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.3": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.4": {
+          "episodes": 75,
+          "reachable": 26,
+          "unreachable": 49,
+          "success": {
+            "k": 15,
+            "n": 26,
+            "rate": 0.5769230769230769,
+            "wilson_low": 0.3894861374659171,
+            "wilson_high": 0.7445555668634343
+          },
+          "outcomes_reachable": {
+            "arrived": 15,
+            "loop": 11,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 47,
+            "step_limit": 0,
+            "no_valid_action": 2,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 15,
+            "median": 1,
+            "p90": 1.0297141673080805,
+            "max": 1.1414213562373097
+          },
+          "driven_distance_ratio": {
+            "n": 15,
+            "median": 1,
+            "p90": 1.0308707269121213,
+            "max": 1.1501703345852565
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 141,
+            "steps": 180,
+            "rate": 0.7833333333333333
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 2,
+            "successes": 15,
+            "share": 0.13333333333333333
+          },
+          "first_suboptimal_step": {
+            "n": 13,
+            "median": 1,
+            "p90": 5.400000000000002,
+            "max": 6,
+            "reachable_without_suboptimal": 13,
+            "at_step_0": 6
+          },
+          "decision_ms": {
+            "n": 436,
+            "median": 0.0078000000003157766,
+            "p95": 0.018525000000181535
+          },
+          "independence_reference_success": 0.23705977298767536
+        },
+        "grid_size=50,obstacle_density=0.1": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.2": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.3": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.4": {
+          "episodes": 75,
+          "reachable": 28,
+          "unreachable": 47,
+          "success": {
+            "k": 2,
+            "n": 28,
+            "rate": 0.07142857142857142,
+            "wilson_low": 0.019812064115305755,
+            "wilson_high": 0.22645362568399052
+          },
+          "outcomes_reachable": {
+            "arrived": 2,
+            "loop": 26,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 44,
+            "step_limit": 0,
+            "no_valid_action": 3,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 2,
+            "median": 1.033949120447335,
+            "p90": 1.061108416805203,
+            "max": 1.06789824089467
+          },
+          "driven_distance_ratio": {
+            "n": 2,
+            "median": 1.0355705530420596,
+            "p90": 1.0640269954757073,
+            "max": 1.0711411060841192
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 143,
+            "steps": 273,
+            "rate": 0.5238095238095238
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 1,
+            "successes": 2,
+            "share": 0.5
+          },
+          "first_suboptimal_step": {
+            "n": 27,
+            "median": 1,
+            "p90": 7.000000000000011,
+            "max": 15,
+            "reachable_without_suboptimal": 1,
+            "at_step_0": 9
+          },
+          "decision_ms": {
+            "n": 501,
+            "median": 0.009799999999813735,
+            "p95": 0.021400000000539876
+          },
+          "independence_reference_success": 0.028499539840206926
+        },
+        "grid_size=100,obstacle_density=0.1": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 31,
+            "n": 50,
+            "rate": 0.62,
+            "wilson_low": 0.4815044693099298,
+            "wilson_high": 0.7413721068980641
+          },
+          "outcomes_reachable": {
+            "arrived": 31,
+            "loop": 19,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 31,
+            "median": 1.0485873815186173,
+            "p90": 1.1553994588786647,
+            "max": 1.2014315298064058
+          },
+          "driven_distance_ratio": {
+            "n": 31,
+            "median": 1.051238989048872,
+            "p90": 1.1620135017956992,
+            "max": 1.2121024330303076
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 1588,
+            "steps": 1836,
+            "rate": 0.8649237472766884
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 27,
+            "successes": 31,
+            "share": 0.8709677419354839
+          },
+          "first_suboptimal_step": {
+            "n": 46,
+            "median": 5,
+            "p90": 19.5,
+            "max": 41,
+            "reachable_without_suboptimal": 4,
+            "at_step_0": 10
+          },
+          "decision_ms": {
+            "n": 1836,
+            "median": 0.002300000000104774,
+            "p95": 0.004500000000007276
+          },
+          "independence_reference_success": 0.024042066780164663
+        },
+        "grid_size=100,obstacle_density=0.2": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 12,
+            "n": 50,
+            "rate": 0.24,
+            "wilson_low": 0.1429739139699173,
+            "wilson_high": 0.3741268375794292
+          },
+          "outcomes_reachable": {
+            "arrived": 12,
+            "loop": 38,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 12,
+            "median": 1.0561929412959765,
+            "p90": 1.1950581144993628,
+            "max": 1.2107948077622672
+          },
+          "driven_distance_ratio": {
+            "n": 12,
+            "median": 1.0580480019984329,
+            "p90": 1.2041599361066901,
+            "max": 1.2178370106736067
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 1209,
+            "steps": 1474,
+            "rate": 0.8202170963364993
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 9,
+            "successes": 12,
+            "share": 0.75
+          },
+          "first_suboptimal_step": {
+            "n": 47,
+            "median": 4,
+            "p90": 23.599999999999994,
+            "max": 58,
+            "reachable_without_suboptimal": 3,
+            "at_step_0": 13
+          },
+          "decision_ms": {
+            "n": 1474,
+            "median": 0.006899999999859574,
+            "p95": 0.013340000000289329
+          },
+          "independence_reference_success": 0.00530174584057729
+        },
+        "grid_size=100,obstacle_density=0.3": {
+          "episodes": 50,
+          "reachable": 47,
+          "unreachable": 3,
+          "success": {
+            "k": 0,
+            "n": 47,
+            "rate": 0,
+            "wilson_low": 0,
+            "wilson_high": 0.07555760416399632
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 47,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 3,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 484,
+            "steps": 706,
+            "rate": 0.6855524079320113
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 47,
+            "median": 1,
+            "p90": 12.399999999999999,
+            "max": 23,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 17
+          },
+          "decision_ms": {
+            "n": 754,
+            "median": 0.007700000000113505,
+            "p95": 0.01537499999985813
+          },
+          "independence_reference_success": 0.0007240931108150595
+        },
+        "grid_size=100,obstacle_density=0.4": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        }
+      }
+    },
+    "random_valid": {
+      "model_id": null,
+      "expert_path_step_optimal_accuracy_val": null,
+      "groups": {
+        "all": {
+          "episodes": 300,
+          "reachable": 201,
+          "unreachable": 99,
+          "success": {
+            "k": 2,
+            "n": 201,
+            "rate": 0.009950248756218905,
+            "wilson_low": 0.002732971824604618,
+            "wilson_high": 0.03554765196043719
+          },
+          "outcomes_reachable": {
+            "arrived": 2,
+            "loop": 0,
+            "step_limit": 199,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 94,
+            "no_valid_action": 5,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 2,
+            "median": 5.242640687119286,
+            "p90": 5.436753236814714,
+            "max": 5.485281374238571
+          },
+          "driven_distance_ratio": {
+            "n": 2,
+            "median": 5.323049472456617,
+            "p90": 5.458223685644996,
+            "max": 5.492017238942091
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 8516,
+            "steps": 30844,
+            "rate": 0.27609907923745297
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 2,
+            "successes": 2,
+            "share": 1
+          },
+          "first_suboptimal_step": {
+            "n": 201,
+            "median": 0,
+            "p90": 2,
+            "max": 4,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 125
+          },
+          "decision_ms": {
+            "n": 37377,
+            "median": 0.005400000000008731,
+            "p95": 0.011199999999917054
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20": {
+          "episodes": 75,
+          "reachable": 26,
+          "unreachable": 49,
+          "success": {
+            "k": 2,
+            "n": 26,
+            "rate": 0.07692307692307693,
+            "wilson_low": 0.0213550884722762,
+            "wilson_high": 0.2414155377162906
+          },
+          "outcomes_reachable": {
+            "arrived": 2,
+            "loop": 0,
+            "step_limit": 24,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 47,
+            "no_valid_action": 2,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 2,
+            "median": 5.242640687119286,
+            "p90": 5.436753236814714,
+            "max": 5.485281374238571
+          },
+          "driven_distance_ratio": {
+            "n": 2,
+            "median": 5.323049472456617,
+            "p90": 5.458223685644996,
+            "max": 5.492017238942091
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 447,
+            "steps": 1265,
+            "rate": 0.3533596837944664
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 2,
+            "successes": 2,
+            "share": 1
+          },
+          "first_suboptimal_step": {
+            "n": 26,
+            "median": 0,
+            "p90": 2,
+            "max": 3,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 16
+          },
+          "decision_ms": {
+            "n": 3285,
+            "median": 0.005600000000413274,
+            "p95": 0.011879999999655383
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50": {
+          "episodes": 75,
+          "reachable": 28,
+          "unreachable": 47,
+          "success": {
+            "k": 0,
+            "n": 28,
+            "rate": 0,
+            "wilson_low": 1.3877787807814457e-17,
+            "wilson_high": 0.12064330476584563
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 28,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 44,
+            "no_valid_action": 3,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 1182,
+            "steps": 3563,
+            "rate": 0.3317429132753298
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 28,
+            "median": 0,
+            "p90": 1,
+            "max": 2,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 16
+          },
+          "decision_ms": {
+            "n": 7512,
+            "median": 0.006999999999607098,
+            "p95": 0.011999999999716238
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=100": {
+          "episodes": 150,
+          "reachable": 147,
+          "unreachable": 3,
+          "success": {
+            "k": 0,
+            "n": 147,
+            "rate": 0,
+            "wilson_low": 0,
+            "wilson_high": 0.02546686335923391
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 147,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 3,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 6887,
+            "steps": 26016,
+            "rate": 0.2647217097170972
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 147,
+            "median": 0,
+            "p90": 1.4000000000000057,
+            "max": 4,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 93
+          },
+          "decision_ms": {
+            "n": 26580,
+            "median": 0.0052999999998064595,
+            "p95": 0.011000000000422006
+          },
+          "independence_reference_success": null
+        },
+        "obstacle_density=0.1": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 50,
+            "rate": 0,
+            "wilson_low": 6.938893903907228e-18,
+            "wilson_high": 0.07134759913335872
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 50,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 1799,
+            "steps": 7426,
+            "rate": 0.2422569350929168
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 50,
+            "median": 0,
+            "p90": 1,
+            "max": 2,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 36
+          },
+          "decision_ms": {
+            "n": 7426,
+            "median": 0.002199999999902502,
+            "p95": 0.00430000000005748
+          },
+          "independence_reference_success": null
+        },
+        "obstacle_density=0.2": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 50,
+            "rate": 0,
+            "wilson_low": 6.938893903907228e-18,
+            "wilson_high": 0.07134759913335872
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 50,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 2301,
+            "steps": 8791,
+            "rate": 0.26174496644295303
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 50,
+            "median": 0,
+            "p90": 2,
+            "max": 4,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 30
+          },
+          "decision_ms": {
+            "n": 8791,
+            "median": 0.006300000000010186,
+            "p95": 0.011400000000321597
+          },
+          "independence_reference_success": null
+        },
+        "obstacle_density=0.3": {
+          "episodes": 50,
+          "reachable": 47,
+          "unreachable": 3,
+          "success": {
+            "k": 0,
+            "n": 47,
+            "rate": 0,
+            "wilson_low": 0,
+            "wilson_high": 0.07555760416399632
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 47,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 3,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 2787,
+            "steps": 9799,
+            "rate": 0.2844167772221655
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 47,
+            "median": 0,
+            "p90": 2,
+            "max": 4,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 27
+          },
+          "decision_ms": {
+            "n": 10363,
+            "median": 0.006600000000617001,
+            "p95": 0.011499999999614374
+          },
+          "independence_reference_success": null
+        },
+        "obstacle_density=0.4": {
+          "episodes": 150,
+          "reachable": 54,
+          "unreachable": 96,
+          "success": {
+            "k": 2,
+            "n": 54,
+            "rate": 0.037037037037037035,
+            "wilson_low": 0.01021636794844559,
+            "wilson_high": 0.12535176917275476
+          },
+          "outcomes_reachable": {
+            "arrived": 2,
+            "loop": 0,
+            "step_limit": 52,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 91,
+            "no_valid_action": 5,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 2,
+            "median": 5.242640687119286,
+            "p90": 5.436753236814714,
+            "max": 5.485281374238571
+          },
+          "driven_distance_ratio": {
+            "n": 2,
+            "median": 5.323049472456617,
+            "p90": 5.458223685644996,
+            "max": 5.492017238942091
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 1629,
+            "steps": 4828,
+            "rate": 0.3374067937033969
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 2,
+            "successes": 2,
+            "share": 1
+          },
+          "first_suboptimal_step": {
+            "n": 54,
+            "median": 0,
+            "p90": 1.7000000000000028,
+            "max": 3,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 32
+          },
+          "decision_ms": {
+            "n": 10797,
+            "median": 0.006200000000717409,
+            "p95": 0.01190000000042346
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.1": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.2": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.3": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.4": {
+          "episodes": 75,
+          "reachable": 26,
+          "unreachable": 49,
+          "success": {
+            "k": 2,
+            "n": 26,
+            "rate": 0.07692307692307693,
+            "wilson_low": 0.0213550884722762,
+            "wilson_high": 0.2414155377162906
+          },
+          "outcomes_reachable": {
+            "arrived": 2,
+            "loop": 0,
+            "step_limit": 24,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 47,
+            "no_valid_action": 2,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 2,
+            "median": 5.242640687119286,
+            "p90": 5.436753236814714,
+            "max": 5.485281374238571
+          },
+          "driven_distance_ratio": {
+            "n": 2,
+            "median": 5.323049472456617,
+            "p90": 5.458223685644996,
+            "max": 5.492017238942091
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 447,
+            "steps": 1265,
+            "rate": 0.3533596837944664
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 2,
+            "successes": 2,
+            "share": 1
+          },
+          "first_suboptimal_step": {
+            "n": 26,
+            "median": 0,
+            "p90": 2,
+            "max": 3,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 16
+          },
+          "decision_ms": {
+            "n": 3285,
+            "median": 0.005600000000413274,
+            "p95": 0.011879999999655383
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.1": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.2": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.3": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.4": {
+          "episodes": 75,
+          "reachable": 28,
+          "unreachable": 47,
+          "success": {
+            "k": 0,
+            "n": 28,
+            "rate": 0,
+            "wilson_low": 1.3877787807814457e-17,
+            "wilson_high": 0.12064330476584563
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 28,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 44,
+            "no_valid_action": 3,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 1182,
+            "steps": 3563,
+            "rate": 0.3317429132753298
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 28,
+            "median": 0,
+            "p90": 1,
+            "max": 2,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 16
+          },
+          "decision_ms": {
+            "n": 7512,
+            "median": 0.006999999999607098,
+            "p95": 0.011999999999716238
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=100,obstacle_density=0.1": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 50,
+            "rate": 0,
+            "wilson_low": 6.938893903907228e-18,
+            "wilson_high": 0.07134759913335872
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 50,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 1799,
+            "steps": 7426,
+            "rate": 0.2422569350929168
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 50,
+            "median": 0,
+            "p90": 1,
+            "max": 2,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 36
+          },
+          "decision_ms": {
+            "n": 7426,
+            "median": 0.002199999999902502,
+            "p95": 0.00430000000005748
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=100,obstacle_density=0.2": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 50,
+            "rate": 0,
+            "wilson_low": 6.938893903907228e-18,
+            "wilson_high": 0.07134759913335872
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 50,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 2301,
+            "steps": 8791,
+            "rate": 0.26174496644295303
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 50,
+            "median": 0,
+            "p90": 2,
+            "max": 4,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 30
+          },
+          "decision_ms": {
+            "n": 8791,
+            "median": 0.006300000000010186,
+            "p95": 0.011400000000321597
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=100,obstacle_density=0.3": {
+          "episodes": 50,
+          "reachable": 47,
+          "unreachable": 3,
+          "success": {
+            "k": 0,
+            "n": 47,
+            "rate": 0,
+            "wilson_low": 0,
+            "wilson_high": 0.07555760416399632
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 47,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 3,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 2787,
+            "steps": 9799,
+            "rate": 0.2844167772221655
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 47,
+            "median": 0,
+            "p90": 2,
+            "max": 4,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 27
+          },
+          "decision_ms": {
+            "n": 10363,
+            "median": 0.006600000000617001,
+            "p95": 0.011499999999614374
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=100,obstacle_density=0.4": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        }
+      }
+    },
+    "logreg": {
+      "model_id": "policy-logreg-v1",
+      "expert_path_step_optimal_accuracy_val": 0.9214361140443506,
+      "groups": {
+        "all": {
+          "episodes": 300,
+          "reachable": 201,
+          "unreachable": 99,
+          "success": {
+            "k": 76,
+            "n": 201,
+            "rate": 0.3781094527363184,
+            "wilson_low": 0.31395034441184577,
+            "wilson_high": 0.44684026759560114
+          },
+          "outcomes_reachable": {
+            "arrived": 76,
+            "loop": 125,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 94,
+            "step_limit": 0,
+            "no_valid_action": 5,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 76,
+            "median": 1.0095286054045438,
+            "p90": 1.0589962750142363,
+            "max": 1.1530096874093536
+          },
+          "driven_distance_ratio": {
+            "n": 76,
+            "median": 1.0109936448043817,
+            "p90": 1.0638135871793775,
+            "max": 1.1560287247875676
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 4203,
+            "steps": 4849,
+            "rate": 0.8667766549804083
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 43,
+            "successes": 76,
+            "share": 0.5657894736842105
+          },
+          "first_suboptimal_step": {
+            "n": 168,
+            "median": 4,
+            "p90": 22.30000000000001,
+            "max": 48,
+            "reachable_without_suboptimal": 33,
+            "at_step_0": 45
+          },
+          "decision_ms": {
+            "n": 5395,
+            "median": 0.01269999999931315,
+            "p95": 0.02930000000014843
+          },
+          "independence_reference_success": 0.1104976070578359
+        },
+        "grid_size=20": {
+          "episodes": 75,
+          "reachable": 26,
+          "unreachable": 49,
+          "success": {
+            "k": 15,
+            "n": 26,
+            "rate": 0.5769230769230769,
+            "wilson_low": 0.3894861374659171,
+            "wilson_high": 0.7445555668634343
+          },
+          "outcomes_reachable": {
+            "arrived": 15,
+            "loop": 11,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 47,
+            "step_limit": 0,
+            "no_valid_action": 2,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 15,
+            "median": 1,
+            "p90": 1.0000000000000002,
+            "max": 1.1530096874093536
+          },
+          "driven_distance_ratio": {
+            "n": 15,
+            "median": 1,
+            "p90": 1.0000000000000002,
+            "max": 1.1560287247875676
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 145,
+            "steps": 180,
+            "rate": 0.8055555555555556
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 1,
+            "successes": 15,
+            "share": 0.06666666666666667
+          },
+          "first_suboptimal_step": {
+            "n": 12,
+            "median": 0.5,
+            "p90": 5.700000000000001,
+            "max": 10,
+            "reachable_without_suboptimal": 14,
+            "at_step_0": 6
+          },
+          "decision_ms": {
+            "n": 430,
+            "median": 0.015049999999973807,
+            "p95": 0.03198500000053169
+          },
+          "independence_reference_success": 0.4422813976664007
+        },
+        "grid_size=50": {
+          "episodes": 75,
+          "reachable": 28,
+          "unreachable": 47,
+          "success": {
+            "k": 2,
+            "n": 28,
+            "rate": 0.07142857142857142,
+            "wilson_low": 0.019812064115305755,
+            "wilson_high": 0.22645362568399052
+          },
+          "outcomes_reachable": {
+            "arrived": 2,
+            "loop": 26,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 44,
+            "step_limit": 0,
+            "no_valid_action": 3,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 2,
+            "median": 1.019886934327411,
+            "p90": 1.03579648178934,
+            "max": 1.0397738686548221
+          },
+          "driven_distance_ratio": {
+            "n": 2,
+            "median": 1.0235637975674248,
+            "p90": 1.0383224567237004,
+            "max": 1.0420121215127693
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 132,
+            "steps": 241,
+            "rate": 0.5477178423236515
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 1,
+            "successes": 2,
+            "share": 0.5
+          },
+          "first_suboptimal_step": {
+            "n": 27,
+            "median": 1,
+            "p90": 9.400000000000002,
+            "max": 15,
+            "reachable_without_suboptimal": 1,
+            "at_step_0": 8
+          },
+          "decision_ms": {
+            "n": 501,
+            "median": 0.01629999999931897,
+            "p95": 0.030200000000149885
+          },
+          "independence_reference_success": 0.11806980750848937
+        },
+        "grid_size=100": {
+          "episodes": 150,
+          "reachable": 147,
+          "unreachable": 3,
+          "success": {
+            "k": 59,
+            "n": 147,
+            "rate": 0.4013605442176871,
+            "wilson_low": 0.325608668259825,
+            "wilson_high": 0.48213649526002395
+          },
+          "outcomes_reachable": {
+            "arrived": 59,
+            "loop": 88,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 3,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 59,
+            "median": 1.0158878633342583,
+            "p90": 1.0595498258741882,
+            "max": 1.1344464995648973
+          },
+          "driven_distance_ratio": {
+            "n": 59,
+            "median": 1.0172866762220876,
+            "p90": 1.0645662091719748,
+            "max": 1.144822360856254
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 3926,
+            "steps": 4428,
+            "rate": 0.8866305329719963
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 41,
+            "successes": 59,
+            "share": 0.6949152542372882
+          },
+          "first_suboptimal_step": {
+            "n": 129,
+            "median": 5,
+            "p90": 26.400000000000006,
+            "max": 48,
+            "reachable_without_suboptimal": 18,
+            "at_step_0": 31
+          },
+          "decision_ms": {
+            "n": 4464,
+            "median": 0.009200000000191721,
+            "p95": 0.028900000000248838
+          },
+          "independence_reference_success": 0.050372435843951624
+        },
+        "obstacle_density=0.1": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 44,
+            "n": 50,
+            "rate": 0.88,
+            "wilson_low": 0.7619518261679701,
+            "wilson_high": 0.9438239984906773
+          },
+          "outcomes_reachable": {
+            "arrived": 44,
+            "loop": 6,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 44,
+            "median": 1.0116734760910684,
+            "p90": 1.0586685120498653,
+            "max": 1.0717444354604784
+          },
+          "driven_distance_ratio": {
+            "n": 44,
+            "median": 1.0120727060656787,
+            "p90": 1.06270293854997,
+            "max": 1.0735343348647675
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 2041,
+            "steps": 2148,
+            "rate": 0.9501862197392924
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 29,
+            "successes": 44,
+            "share": 0.6590909090909091
+          },
+          "first_suboptimal_step": {
+            "n": 35,
+            "median": 6,
+            "p90": 37.80000000000001,
+            "max": 48,
+            "reachable_without_suboptimal": 15,
+            "at_step_0": 5
+          },
+          "decision_ms": {
+            "n": 2148,
+            "median": 0.004999999999654392,
+            "p95": 0.010599999999612919
+          },
+          "independence_reference_success": 0.0861425684469444
+        },
+        "obstacle_density=0.2": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 14,
+            "n": 50,
+            "rate": 0.28,
+            "wilson_low": 0.17474170665911232,
+            "wilson_high": 0.4166512369595657
+          },
+          "outcomes_reachable": {
+            "arrived": 14,
+            "loop": 36,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 14,
+            "median": 1.0210497491086117,
+            "p90": 1.0901077023011392,
+            "max": 1.1344464995648973
+          },
+          "driven_distance_ratio": {
+            "n": 14,
+            "median": 1.0239192395796741,
+            "p90": 1.09176488229703,
+            "max": 1.144822360856254
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 1319,
+            "steps": 1510,
+            "rate": 0.8735099337748344
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 11,
+            "successes": 14,
+            "share": 0.7857142857142857
+          },
+          "first_suboptimal_step": {
+            "n": 47,
+            "median": 6,
+            "p90": 28,
+            "max": 48,
+            "reachable_without_suboptimal": 3,
+            "at_step_0": 10
+          },
+          "decision_ms": {
+            "n": 1510,
+            "median": 0.02089999999975589,
+            "p95": 0.03395500000021911
+          },
+          "independence_reference_success": 0.043307066990236516
+        },
+        "obstacle_density=0.3": {
+          "episodes": 50,
+          "reachable": 47,
+          "unreachable": 3,
+          "success": {
+            "k": 1,
+            "n": 47,
+            "rate": 0.02127659574468085,
+            "wilson_low": 0.0037657680385967812,
+            "wilson_high": 0.11112981041629329
+          },
+          "outcomes_reachable": {
+            "arrived": 1,
+            "loop": 46,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 3,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 1,
+            "median": 1.0372943563564831,
+            "p90": 1.0372943563564831,
+            "max": 1.0372943563564831
+          },
+          "driven_distance_ratio": {
+            "n": 1,
+            "median": 1.0383830375721794,
+            "p90": 1.0383830375721794,
+            "max": 1.0383830375721794
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 566,
+            "steps": 770,
+            "rate": 0.7350649350649351
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 1,
+            "successes": 1,
+            "share": 1
+          },
+          "first_suboptimal_step": {
+            "n": 47,
+            "median": 3,
+            "p90": 13.799999999999997,
+            "max": 29,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 16
+          },
+          "decision_ms": {
+            "n": 806,
+            "median": 0.021999999999934516,
+            "p95": 0.03450000000043474
+          },
+          "independence_reference_success": 0.019835453131954152
+        },
+        "obstacle_density=0.4": {
+          "episodes": 150,
+          "reachable": 54,
+          "unreachable": 96,
+          "success": {
+            "k": 17,
+            "n": 54,
+            "rate": 0.3148148148148148,
+            "wilson_low": 0.20679280660052918,
+            "wilson_high": 0.44743444824795103
+          },
+          "outcomes_reachable": {
+            "arrived": 17,
+            "loop": 37,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 91,
+            "step_limit": 0,
+            "no_valid_action": 5,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 17,
+            "median": 1,
+            "p90": 1.015909547461929,
+            "max": 1.1530096874093536
+          },
+          "driven_distance_ratio": {
+            "n": 17,
+            "median": 1,
+            "p90": 1.019874132778356,
+            "max": 1.1560287247875676
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 277,
+            "steps": 421,
+            "rate": 0.6579572446555819
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 2,
+            "successes": 17,
+            "share": 0.11764705882352941
+          },
+          "first_suboptimal_step": {
+            "n": 39,
+            "median": 1,
+            "p90": 9.200000000000003,
+            "max": 15,
+            "reachable_without_suboptimal": 15,
+            "at_step_0": 14
+          },
+          "decision_ms": {
+            "n": 931,
+            "median": 0.0158000000001266,
+            "p95": 0.030600000000049477
+          },
+          "independence_reference_success": 0.2741716842511874
+        },
+        "grid_size=20,obstacle_density=0.1": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.2": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.3": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.4": {
+          "episodes": 75,
+          "reachable": 26,
+          "unreachable": 49,
+          "success": {
+            "k": 15,
+            "n": 26,
+            "rate": 0.5769230769230769,
+            "wilson_low": 0.3894861374659171,
+            "wilson_high": 0.7445555668634343
+          },
+          "outcomes_reachable": {
+            "arrived": 15,
+            "loop": 11,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 47,
+            "step_limit": 0,
+            "no_valid_action": 2,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 15,
+            "median": 1,
+            "p90": 1.0000000000000002,
+            "max": 1.1530096874093536
+          },
+          "driven_distance_ratio": {
+            "n": 15,
+            "median": 1,
+            "p90": 1.0000000000000002,
+            "max": 1.1560287247875676
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 145,
+            "steps": 180,
+            "rate": 0.8055555555555556
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 1,
+            "successes": 15,
+            "share": 0.06666666666666667
+          },
+          "first_suboptimal_step": {
+            "n": 12,
+            "median": 0.5,
+            "p90": 5.700000000000001,
+            "max": 10,
+            "reachable_without_suboptimal": 14,
+            "at_step_0": 6
+          },
+          "decision_ms": {
+            "n": 430,
+            "median": 0.015049999999973807,
+            "p95": 0.03198500000053169
+          },
+          "independence_reference_success": 0.4422813976664007
+        },
+        "grid_size=50,obstacle_density=0.1": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.2": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.3": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.4": {
+          "episodes": 75,
+          "reachable": 28,
+          "unreachable": 47,
+          "success": {
+            "k": 2,
+            "n": 28,
+            "rate": 0.07142857142857142,
+            "wilson_low": 0.019812064115305755,
+            "wilson_high": 0.22645362568399052
+          },
+          "outcomes_reachable": {
+            "arrived": 2,
+            "loop": 26,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 44,
+            "step_limit": 0,
+            "no_valid_action": 3,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 2,
+            "median": 1.019886934327411,
+            "p90": 1.03579648178934,
+            "max": 1.0397738686548221
+          },
+          "driven_distance_ratio": {
+            "n": 2,
+            "median": 1.0235637975674248,
+            "p90": 1.0383224567237004,
+            "max": 1.0420121215127693
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 132,
+            "steps": 241,
+            "rate": 0.5477178423236515
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 1,
+            "successes": 2,
+            "share": 0.5
+          },
+          "first_suboptimal_step": {
+            "n": 27,
+            "median": 1,
+            "p90": 9.400000000000002,
+            "max": 15,
+            "reachable_without_suboptimal": 1,
+            "at_step_0": 8
+          },
+          "decision_ms": {
+            "n": 501,
+            "median": 0.01629999999931897,
+            "p95": 0.030200000000149885
+          },
+          "independence_reference_success": 0.11806980750848937
+        },
+        "grid_size=100,obstacle_density=0.1": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 44,
+            "n": 50,
+            "rate": 0.88,
+            "wilson_low": 0.7619518261679701,
+            "wilson_high": 0.9438239984906773
+          },
+          "outcomes_reachable": {
+            "arrived": 44,
+            "loop": 6,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 44,
+            "median": 1.0116734760910684,
+            "p90": 1.0586685120498653,
+            "max": 1.0717444354604784
+          },
+          "driven_distance_ratio": {
+            "n": 44,
+            "median": 1.0120727060656787,
+            "p90": 1.06270293854997,
+            "max": 1.0735343348647675
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 2041,
+            "steps": 2148,
+            "rate": 0.9501862197392924
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 29,
+            "successes": 44,
+            "share": 0.6590909090909091
+          },
+          "first_suboptimal_step": {
+            "n": 35,
+            "median": 6,
+            "p90": 37.80000000000001,
+            "max": 48,
+            "reachable_without_suboptimal": 15,
+            "at_step_0": 5
+          },
+          "decision_ms": {
+            "n": 2148,
+            "median": 0.004999999999654392,
+            "p95": 0.010599999999612919
+          },
+          "independence_reference_success": 0.0861425684469444
+        },
+        "grid_size=100,obstacle_density=0.2": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 14,
+            "n": 50,
+            "rate": 0.28,
+            "wilson_low": 0.17474170665911232,
+            "wilson_high": 0.4166512369595657
+          },
+          "outcomes_reachable": {
+            "arrived": 14,
+            "loop": 36,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 14,
+            "median": 1.0210497491086117,
+            "p90": 1.0901077023011392,
+            "max": 1.1344464995648973
+          },
+          "driven_distance_ratio": {
+            "n": 14,
+            "median": 1.0239192395796741,
+            "p90": 1.09176488229703,
+            "max": 1.144822360856254
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 1319,
+            "steps": 1510,
+            "rate": 0.8735099337748344
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 11,
+            "successes": 14,
+            "share": 0.7857142857142857
+          },
+          "first_suboptimal_step": {
+            "n": 47,
+            "median": 6,
+            "p90": 28,
+            "max": 48,
+            "reachable_without_suboptimal": 3,
+            "at_step_0": 10
+          },
+          "decision_ms": {
+            "n": 1510,
+            "median": 0.02089999999975589,
+            "p95": 0.03395500000021911
+          },
+          "independence_reference_success": 0.043307066990236516
+        },
+        "grid_size=100,obstacle_density=0.3": {
+          "episodes": 50,
+          "reachable": 47,
+          "unreachable": 3,
+          "success": {
+            "k": 1,
+            "n": 47,
+            "rate": 0.02127659574468085,
+            "wilson_low": 0.0037657680385967812,
+            "wilson_high": 0.11112981041629329
+          },
+          "outcomes_reachable": {
+            "arrived": 1,
+            "loop": 46,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 3,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 1,
+            "median": 1.0372943563564831,
+            "p90": 1.0372943563564831,
+            "max": 1.0372943563564831
+          },
+          "driven_distance_ratio": {
+            "n": 1,
+            "median": 1.0383830375721794,
+            "p90": 1.0383830375721794,
+            "max": 1.0383830375721794
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 566,
+            "steps": 770,
+            "rate": 0.7350649350649351
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 1,
+            "successes": 1,
+            "share": 1
+          },
+          "first_suboptimal_step": {
+            "n": 47,
+            "median": 3,
+            "p90": 13.799999999999997,
+            "max": 29,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 16
+          },
+          "decision_ms": {
+            "n": 806,
+            "median": 0.021999999999934516,
+            "p95": 0.03450000000043474
+          },
+          "independence_reference_success": 0.019835453131954152
+        },
+        "grid_size=100,obstacle_density=0.4": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        }
+      }
+    },
+    "mlp": {
+      "model_id": "policy-mlp-v1",
+      "expert_path_step_optimal_accuracy_val": 0.9446673706441394,
+      "groups": {
+        "all": {
+          "episodes": 300,
+          "reachable": 201,
+          "unreachable": 99,
+          "success": {
+            "k": 105,
+            "n": 201,
+            "rate": 0.5223880597014925,
+            "wilson_low": 0.45356420091660676,
+            "wilson_high": 0.590372217286107
+          },
+          "outcomes_reachable": {
+            "arrived": 105,
+            "loop": 96,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 94,
+            "step_limit": 0,
+            "no_valid_action": 5,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 105,
+            "median": 1.0059846032521602,
+            "p90": 1.06803363830642,
+            "max": 1.242640687119285
+          },
+          "driven_distance_ratio": {
+            "n": 105,
+            "median": 1.0060370656893072,
+            "p90": 1.07232949045972,
+            "max": 1.2435960488640085
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 5528,
+            "steps": 6258,
+            "rate": 0.8833493128795142
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 54,
+            "successes": 105,
+            "share": 0.5142857142857142
+          },
+          "first_suboptimal_step": {
+            "n": 150,
+            "median": 5,
+            "p90": 25.099999999999994,
+            "max": 51,
+            "reachable_without_suboptimal": 51,
+            "at_step_0": 29
+          },
+          "decision_ms": {
+            "n": 6895,
+            "median": 0.10539999999991778,
+            "p95": 0.20883000000039822
+          },
+          "independence_reference_success": 0.16856797796299453
+        },
+        "grid_size=20": {
+          "episodes": 75,
+          "reachable": 26,
+          "unreachable": 49,
+          "success": {
+            "k": 14,
+            "n": 26,
+            "rate": 0.5384615384615384,
+            "wilson_low": 0.35457938746858797,
+            "wilson_high": 0.7124414646960878
+          },
+          "outcomes_reachable": {
+            "arrived": 14,
+            "loop": 12,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 47,
+            "step_limit": 0,
+            "no_valid_action": 2,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 14,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "driven_distance_ratio": {
+            "n": 14,
+            "median": 1,
+            "p90": 1.0000000000000002,
+            "max": 1.005930873164312
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 173,
+            "steps": 229,
+            "rate": 0.7554585152838428
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 14,
+            "share": 0
+          },
+          "first_suboptimal_step": {
+            "n": 12,
+            "median": 1.5,
+            "p90": 8.9,
+            "max": 18,
+            "reachable_without_suboptimal": 14,
+            "at_step_0": 5
+          },
+          "decision_ms": {
+            "n": 508,
+            "median": 0.11915000000044529,
+            "p95": 0.2138399999999819
+          },
+          "independence_reference_success": 0.5445180178084855
+        },
+        "grid_size=50": {
+          "episodes": 75,
+          "reachable": 28,
+          "unreachable": 47,
+          "success": {
+            "k": 6,
+            "n": 28,
+            "rate": 0.21428571428571427,
+            "wilson_low": 0.1021246033289788,
+            "wilson_high": 0.3953858565372187
+          },
+          "outcomes_reachable": {
+            "arrived": 6,
+            "loop": 22,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 44,
+            "step_limit": 0,
+            "no_valid_action": 3,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 6,
+            "median": 1,
+            "p90": 1.024823584218692,
+            "max": 1.0496471684373838
+          },
+          "driven_distance_ratio": {
+            "n": 6,
+            "median": 1,
+            "p90": 1.028822174754533,
+            "max": 1.0533159494004531
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 203,
+            "steps": 288,
+            "rate": 0.7048611111111112
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 1,
+            "successes": 6,
+            "share": 0.16666666666666666
+          },
+          "first_suboptimal_step": {
+            "n": 23,
+            "median": 2,
+            "p90": 4.800000000000001,
+            "max": 9,
+            "reachable_without_suboptimal": 5,
+            "at_step_0": 6
+          },
+          "decision_ms": {
+            "n": 602,
+            "median": 0.146349999999984,
+            "p95": 0.21293999999993482
+          },
+          "independence_reference_success": 0.19611878791622472
+        },
+        "grid_size=100": {
+          "episodes": 150,
+          "reachable": 147,
+          "unreachable": 3,
+          "success": {
+            "k": 85,
+            "n": 147,
+            "rate": 0.5782312925170068,
+            "wilson_low": 0.4974048288234648,
+            "wilson_high": 0.655073144936655
+          },
+          "outcomes_reachable": {
+            "arrived": 85,
+            "loop": 62,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 3,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 85,
+            "median": 1.0170861568968095,
+            "p90": 1.076479996595768,
+            "max": 1.242640687119285
+          },
+          "driven_distance_ratio": {
+            "n": 85,
+            "median": 1.0190504458503102,
+            "p90": 1.0816989620187654,
+            "max": 1.2435960488640085
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 5152,
+            "steps": 5741,
+            "rate": 0.8974046333391396
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 53,
+            "successes": 85,
+            "share": 0.6235294117647059
+          },
+          "first_suboptimal_step": {
+            "n": 115,
+            "median": 8,
+            "p90": 27.200000000000017,
+            "max": 51,
+            "reachable_without_suboptimal": 32,
+            "at_step_0": 18
+          },
+          "decision_ms": {
+            "n": 5785,
+            "median": 0.09550000000035652,
+            "p95": 0.2070599999997285
+          },
+          "independence_reference_success": 0.09682563976793869
+        },
+        "obstacle_density=0.1": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 48,
+            "n": 50,
+            "rate": 0.96,
+            "wilson_low": 0.8653990931249297,
+            "wilson_high": 0.9889611156723802
+          },
+          "outcomes_reachable": {
+            "arrived": 48,
+            "loop": 2,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 48,
+            "median": 1,
+            "p90": 1.0691187105697013,
+            "max": 1.1014844654887224
+          },
+          "driven_distance_ratio": {
+            "n": 48,
+            "median": 1.0039736802187673,
+            "p90": 1.0750399971062412,
+            "max": 1.1040790557500273
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 2212,
+            "steps": 2316,
+            "rate": 0.9550949913644214
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 23,
+            "successes": 48,
+            "share": 0.4791666666666667
+          },
+          "first_suboptimal_step": {
+            "n": 25,
+            "median": 9,
+            "p90": 32.400000000000006,
+            "max": 51,
+            "reachable_without_suboptimal": 25,
+            "at_step_0": 3
+          },
+          "decision_ms": {
+            "n": 2316,
+            "median": 0.037799999999833744,
+            "p95": 0.07155000000011569
+          },
+          "independence_reference_success": 0.1461433989012841
+        },
+        "obstacle_density=0.2": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 34,
+            "n": 50,
+            "rate": 0.68,
+            "wilson_low": 0.5418970269185592,
+            "wilson_high": 0.7924178373934316
+          },
+          "outcomes_reachable": {
+            "arrived": 34,
+            "loop": 16,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 34,
+            "median": 1.0264880837435761,
+            "p90": 1.1041001230979255,
+            "max": 1.242640687119285
+          },
+          "driven_distance_ratio": {
+            "n": 34,
+            "median": 1.028060335718843,
+            "p90": 1.1068405275706688,
+            "max": 1.2435960488640085
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 2080,
+            "steps": 2289,
+            "rate": 0.9086937527304499
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 27,
+            "successes": 34,
+            "share": 0.7941176470588235
+          },
+          "first_suboptimal_step": {
+            "n": 43,
+            "median": 11,
+            "p90": 28.800000000000004,
+            "max": 39,
+            "reachable_without_suboptimal": 7,
+            "at_step_0": 4
+          },
+          "decision_ms": {
+            "n": 2289,
+            "median": 0.11970000000019354,
+            "p95": 0.22563999999993026
+          },
+          "independence_reference_success": 0.08930403940847506
+        },
+        "obstacle_density=0.3": {
+          "episodes": 50,
+          "reachable": 47,
+          "unreachable": 3,
+          "success": {
+            "k": 3,
+            "n": 47,
+            "rate": 0.06382978723404255,
+            "wilson_low": 0.021945385205433238,
+            "wilson_high": 0.17162614183124436
+          },
+          "outcomes_reachable": {
+            "arrived": 3,
+            "loop": 44,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 3,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 3,
+            "median": 1.0221000641952105,
+            "p90": 1.0342554979242287,
+            "max": 1.0372943563564831
+          },
+          "driven_distance_ratio": {
+            "n": 3,
+            "median": 1.0235006541918699,
+            "p90": 1.0354065608961176,
+            "max": 1.0383830375721794
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 860,
+            "steps": 1136,
+            "rate": 0.7570422535211268
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 3,
+            "successes": 3,
+            "share": 1
+          },
+          "first_suboptimal_step": {
+            "n": 47,
+            "median": 5,
+            "p90": 16.199999999999996,
+            "max": 33,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 11
+          },
+          "decision_ms": {
+            "n": 1180,
+            "median": 0.15770000000020445,
+            "p95": 0.2412100000004102
+          },
+          "independence_reference_success": 0.05236164107231981
+        },
+        "obstacle_density=0.4": {
+          "episodes": 150,
+          "reachable": 54,
+          "unreachable": 96,
+          "success": {
+            "k": 20,
+            "n": 54,
+            "rate": 0.37037037037037035,
+            "wilson_low": 0.2542337519166028,
+            "wilson_high": 0.5037253264773334
+          },
+          "outcomes_reachable": {
+            "arrived": 20,
+            "loop": 34,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 91,
+            "step_limit": 0,
+            "no_valid_action": 5,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 20,
+            "median": 1,
+            "p90": 1,
+            "max": 1.0496471684373838
+          },
+          "driven_distance_ratio": {
+            "n": 20,
+            "median": 1,
+            "p90": 1.0044886474141825,
+            "max": 1.0533159494004531
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 376,
+            "steps": 517,
+            "rate": 0.7272727272727273
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 1,
+            "successes": 20,
+            "share": 0.05
+          },
+          "first_suboptimal_step": {
+            "n": 35,
+            "median": 2,
+            "p90": 7.600000000000001,
+            "max": 18,
+            "reachable_without_suboptimal": 19,
+            "at_step_0": 11
+          },
+          "decision_ms": {
+            "n": 1110,
+            "median": 0.13754999999991924,
+            "p95": 0.21326499999977386
+          },
+          "independence_reference_success": 0.3638665652717577
+        },
+        "grid_size=20,obstacle_density=0.1": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.2": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.3": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=20,obstacle_density=0.4": {
+          "episodes": 75,
+          "reachable": 26,
+          "unreachable": 49,
+          "success": {
+            "k": 14,
+            "n": 26,
+            "rate": 0.5384615384615384,
+            "wilson_low": 0.35457938746858797,
+            "wilson_high": 0.7124414646960878
+          },
+          "outcomes_reachable": {
+            "arrived": 14,
+            "loop": 12,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 47,
+            "step_limit": 0,
+            "no_valid_action": 2,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 14,
+            "median": 1,
+            "p90": 1,
+            "max": 1
+          },
+          "driven_distance_ratio": {
+            "n": 14,
+            "median": 1,
+            "p90": 1.0000000000000002,
+            "max": 1.005930873164312
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 173,
+            "steps": 229,
+            "rate": 0.7554585152838428
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 14,
+            "share": 0
+          },
+          "first_suboptimal_step": {
+            "n": 12,
+            "median": 1.5,
+            "p90": 8.9,
+            "max": 18,
+            "reachable_without_suboptimal": 14,
+            "at_step_0": 5
+          },
+          "decision_ms": {
+            "n": 508,
+            "median": 0.11915000000044529,
+            "p95": 0.2138399999999819
+          },
+          "independence_reference_success": 0.5445180178084855
+        },
+        "grid_size=50,obstacle_density=0.1": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.2": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.3": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        },
+        "grid_size=50,obstacle_density=0.4": {
+          "episodes": 75,
+          "reachable": 28,
+          "unreachable": 47,
+          "success": {
+            "k": 6,
+            "n": 28,
+            "rate": 0.21428571428571427,
+            "wilson_low": 0.1021246033289788,
+            "wilson_high": 0.3953858565372187
+          },
+          "outcomes_reachable": {
+            "arrived": 6,
+            "loop": 22,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 44,
+            "step_limit": 0,
+            "no_valid_action": 3,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 6,
+            "median": 1,
+            "p90": 1.024823584218692,
+            "max": 1.0496471684373838
+          },
+          "driven_distance_ratio": {
+            "n": 6,
+            "median": 1,
+            "p90": 1.028822174754533,
+            "max": 1.0533159494004531
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 203,
+            "steps": 288,
+            "rate": 0.7048611111111112
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 1,
+            "successes": 6,
+            "share": 0.16666666666666666
+          },
+          "first_suboptimal_step": {
+            "n": 23,
+            "median": 2,
+            "p90": 4.800000000000001,
+            "max": 9,
+            "reachable_without_suboptimal": 5,
+            "at_step_0": 6
+          },
+          "decision_ms": {
+            "n": 602,
+            "median": 0.146349999999984,
+            "p95": 0.21293999999993482
+          },
+          "independence_reference_success": 0.19611878791622472
+        },
+        "grid_size=100,obstacle_density=0.1": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 48,
+            "n": 50,
+            "rate": 0.96,
+            "wilson_low": 0.8653990931249297,
+            "wilson_high": 0.9889611156723802
+          },
+          "outcomes_reachable": {
+            "arrived": 48,
+            "loop": 2,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 48,
+            "median": 1,
+            "p90": 1.0691187105697013,
+            "max": 1.1014844654887224
+          },
+          "driven_distance_ratio": {
+            "n": 48,
+            "median": 1.0039736802187673,
+            "p90": 1.0750399971062412,
+            "max": 1.1040790557500273
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 2212,
+            "steps": 2316,
+            "rate": 0.9550949913644214
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 23,
+            "successes": 48,
+            "share": 0.4791666666666667
+          },
+          "first_suboptimal_step": {
+            "n": 25,
+            "median": 9,
+            "p90": 32.400000000000006,
+            "max": 51,
+            "reachable_without_suboptimal": 25,
+            "at_step_0": 3
+          },
+          "decision_ms": {
+            "n": 2316,
+            "median": 0.037799999999833744,
+            "p95": 0.07155000000011569
+          },
+          "independence_reference_success": 0.1461433989012841
+        },
+        "grid_size=100,obstacle_density=0.2": {
+          "episodes": 50,
+          "reachable": 50,
+          "unreachable": 0,
+          "success": {
+            "k": 34,
+            "n": 50,
+            "rate": 0.68,
+            "wilson_low": 0.5418970269185592,
+            "wilson_high": 0.7924178373934316
+          },
+          "outcomes_reachable": {
+            "arrived": 34,
+            "loop": 16,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 34,
+            "median": 1.0264880837435761,
+            "p90": 1.1041001230979255,
+            "max": 1.242640687119285
+          },
+          "driven_distance_ratio": {
+            "n": 34,
+            "median": 1.028060335718843,
+            "p90": 1.1068405275706688,
+            "max": 1.2435960488640085
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 2080,
+            "steps": 2289,
+            "rate": 0.9086937527304499
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 27,
+            "successes": 34,
+            "share": 0.7941176470588235
+          },
+          "first_suboptimal_step": {
+            "n": 43,
+            "median": 11,
+            "p90": 28.800000000000004,
+            "max": 39,
+            "reachable_without_suboptimal": 7,
+            "at_step_0": 4
+          },
+          "decision_ms": {
+            "n": 2289,
+            "median": 0.11970000000019354,
+            "p95": 0.22563999999993026
+          },
+          "independence_reference_success": 0.08930403940847506
+        },
+        "grid_size=100,obstacle_density=0.3": {
+          "episodes": 50,
+          "reachable": 47,
+          "unreachable": 3,
+          "success": {
+            "k": 3,
+            "n": 47,
+            "rate": 0.06382978723404255,
+            "wilson_low": 0.021945385205433238,
+            "wilson_high": 0.17162614183124436
+          },
+          "outcomes_reachable": {
+            "arrived": 3,
+            "loop": 44,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 3,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 3,
+            "median": 1.0221000641952105,
+            "p90": 1.0342554979242287,
+            "max": 1.0372943563564831
+          },
+          "driven_distance_ratio": {
+            "n": 3,
+            "median": 1.0235006541918699,
+            "p90": 1.0354065608961176,
+            "max": 1.0383830375721794
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 860,
+            "steps": 1136,
+            "rate": 0.7570422535211268
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 3,
+            "successes": 3,
+            "share": 1
+          },
+          "first_suboptimal_step": {
+            "n": 47,
+            "median": 5,
+            "p90": 16.199999999999996,
+            "max": 33,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 11
+          },
+          "decision_ms": {
+            "n": 1180,
+            "median": 0.15770000000020445,
+            "p95": 0.2412100000004102
+          },
+          "independence_reference_success": 0.05236164107231981
+        },
+        "grid_size=100,obstacle_density=0.4": {
+          "episodes": 0,
+          "reachable": 0,
+          "unreachable": 0,
+          "success": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "wilson_low": null,
+            "wilson_high": null
+          },
+          "outcomes_reachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "outcomes_unreachable": {
+            "arrived": 0,
+            "loop": 0,
+            "step_limit": 0,
+            "no_valid_action": 0,
+            "not_attempted": 0
+          },
+          "cost_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "driven_distance_ratio": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "on_policy_optimal_rate": {
+            "optimal_moves": 0,
+            "steps": 0,
+            "rate": null
+          },
+          "recovery": {
+            "successes_with_suboptimal_move": 0,
+            "successes": 0,
+            "share": null
+          },
+          "first_suboptimal_step": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "reachable_without_suboptimal": 0,
+            "at_step_0": 0
+          },
+          "decision_ms": {
+            "n": 0,
+            "median": null,
+            "p95": null
+          },
+          "independence_reference_success": null
+        }
+      }
+    }
+  },
+  "environment": {
+    "app_version": "0.9.0",
+    "git_commit": "8c49545023ca3d0321dd2c57f58b058b4c8187f5",
+    "git_dirty": true,
+    "node_version": "v24.20.0",
+    "os": "win32 10.0.26200 x64",
+    "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz"
+  },
+  "started_at": "2026-11-25T01:18:36.469Z",
+  "finished_at": "2026-11-25T01:18:45.200Z",
+  "wall_ms": {
+    "self_check": 647,
+    "regenerate_and_verify": 474,
+    "warmup": 775,
+    "evaluation": 6043,
+    "total": 8731
+  }
+}
