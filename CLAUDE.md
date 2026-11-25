@@ -137,11 +137,11 @@ data/       # 커밋된 데이터셋 (수정 금지, 다시 생성만)
 
 ## 현재 상태 · 다음 작업
 
-- **현재:** Phase 10-2 완료 — 학습 데이터셋 `data/ml/ml-v1`(`npm run ml:data`, manifest·episodes만 추적, 대용량 파일은 재생성). 학습한 모델은 아직 없다. 설계: [docs/ML_DESIGN.md](docs/ML_DESIGN.md).
+- **현재:** Phase 10-3 완료 — 데이터 분석(`analysis/analyze_ml_dataset.py`, [docs/ML_DATASET.md](docs/ML_DATASET.md)), 모델 학습(`ml/train_policy.py`, `models/policy-mlp-v1.json`·`policy-logreg-v1.json`). 지표는 val의 **단계 단위**뿐이며 test/test_ood는 아직 평가하지 않았다. 설계: [docs/ML_DESIGN.md](docs/ML_DESIGN.md).
   - 3D 장면(three.js·R3F)은 `scene/SimulationScene.tsx` 경계로 별도 청크이며 index.html에서 modulepreload한다. React.lazy/Suspense를 쓰지 않는다(React의 Suspense reveal throttling이 첫 3D 프레임을 ~170ms 늦췄음).
   - 렌더링된 로봇은 `robot/displaySmoothing.ts`의 표시용 자세를 따른다. 텔레메트리·데이터는 항상 `poseRef`(운동학 자세)를 쓴다. 운동학(`simulation/motion.ts`)을 바꾸면 커밋된 데이터셋 재현성이 깨진다.
   - `robot-lab:scene-ready` User Timing 마크로 3D 준비 시점을 측정한다.
-- **다음:** Phase 10-3 — 데이터 분포 분석(Data Analysis) ∥ 모델 학습(ML 에이전트 신규: 탐욕 기준선·로지스틱·MLP, val로 선택, 가중치 JSON 내보내기). scikit-learn 승인됨(설치 전).
+- **다음:** Phase 10-4 — TS 순전파(`src/ml/mlp.ts`)·패리티 테스트(`models/*.parity.json`)·정책 롤아웃과 Node 에피소드 평가기(`npm run ml:eval`), val로 먼저 확인 후 test/test_ood는 10-5에서 한 번만.
 - **알려진 사항:** 3D 청크는 972 kB(gzip 259 kB)이며 대부분 three.js(565 kB)·React Three Fiber(163 kB)다. 첫 화면에 필요하므로 크기 자체는 줄이지 않았다. 운동학상 45° 꺾임에서의 짧은 제자리 회전은 그대로이고(데이터 일관성), 화면에서만 부드럽게 보간한다. R3F가 `THREE.Clock` deprecation 경고를 콘솔에 출력함(라이브러리 내부, 기능 영향 없음).
 
 ## 멀티에이전트 오케스트레이션
@@ -160,7 +160,8 @@ data/       # 커밋된 데이터셋 (수정 금지, 다시 생성만)
 | Navigation | `.claude/agents/navigation.md` | `src/map/`, `src/pathfinding/` (+ 테스트) |
 | Dashboard | `.claude/agents/dashboard.md` | `src/ui/` |
 | Data Engineering | `.claude/agents/data-engineering.md` | `src/telemetry/`, (Phase 6) `src/benchmark/`, `scripts/` (+ 테스트) |
-| Data Analysis | Phase 7에서 생성 | `analysis/`, `docs/BENCHMARK_RESULTS.md` |
+| Data Analysis | `.claude/agents/data-analysis.md` | `analysis/`, `docs/BENCHMARK_RESULTS.md`, `docs/ML_DATASET.md`, `docs/ML_RESULTS.md` |
+| ML | `.claude/agents/ml.md` | `ml/`, `models/` (test 분할 접근 금지) |
 
 ### 진행 순서
 
