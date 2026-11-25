@@ -40,3 +40,6 @@ __pycache__/
 data/ml/**/samples.csv
 data/ml/**/*.u8
 data/ml/**/*.f32
+
+# Raw per-decision timings from npm run ml:eval (large, machine-dependent; summary.json keeps median/p95).
+ml/eval/**/decision-times.csv
