@@ -26,8 +26,9 @@
      Never a state colour, unlike warn/danger. */
   --color-series: #b48cff;
 
-  /* IBM Plex, self-hosted via @fontsource (OFL-1.1; latin subsets imported in main.tsx). */
-  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  /* IBM Plex, self-hosted via @fontsource (OFL-1.1). Latin glyphs come from IBM Plex Sans, Hangul
+     from IBM Plex Sans KR (its unicode-range chunks load only for characters actually used). */
+  --font-sans: 'IBM Plex Sans', 'IBM Plex Sans KR', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Consolas, monospace;
 }
 

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { cellToWorld, GRID, worldToCell, type GridCell } from '../map/coordinates'
-import { createGridMap, isBlocked, toggleObstacle, type GridMap } from '../map/gridMap'
+import { createGridMap, isBlocked, listObstacles, toggleObstacle, type GridMap } from '../map/gridMap'
 import { pathCost } from '../pathfinding/aStar'
 import { buildDataset } from '../telemetry/export'
 import { createDriveRecorder, type FrameInput } from '../telemetry/recorder'
@@ -160,6 +160,25 @@ export function useSimulation() {
     [map, goal, path, status, plan, log, recorder],
   )
 
+  /**
+   * Removes every obstacle. Like any removal, an active route is replanned (a shorter path may
+   * open up), so the replan count, log and recorded run stay consistent with single-cell edits.
+   */
+  const clearObstacles = useCallback(() => {
+    const removed = listObstacles(map).length
+    if (removed === 0) return
+    const nextMap = createGridMap(map.spec)
+    setMap(nextMap)
+    log({ kind: 'obstacles-cleared', removed })
+
+    if (!goal || status === 'arrived' || status === 'idle') return
+    const result = plan(nextMap, goal, status === 'paused')
+    const plannedDistance = result.reachable ? pathLength(result.path) : null
+    setReplanCount((count) => count + 1)
+    log({ kind: 'replanned', plannedDistance })
+    recorder.recordReplan(plannedDistance)
+  }, [map, goal, status, plan, log, recorder])
+
   const pause = useCallback(() => {
     if (status !== 'moving') return
     setStatus('paused')
@@ -237,6 +256,7 @@ export function useSimulation() {
     tripRef,
     setGoalAt,
     toggleObstacleAt,
+    clearObstacles,
     pause,
     resume,
     cancel,

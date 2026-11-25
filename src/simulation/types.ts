@@ -29,6 +29,8 @@ export type SimEvent = { readonly id: number; readonly time: number } & (
   | { readonly kind: 'paused' }
   | { readonly kind: 'resumed' }
   | { readonly kind: 'cancelled' }
+  /** Every obstacle was removed at once; `removed` is how many there were. */
+  | { readonly kind: 'obstacles-cleared'; readonly removed: number }
   | { readonly kind: 'arrived'; readonly distance: number; readonly elapsed: number }
 )
 
