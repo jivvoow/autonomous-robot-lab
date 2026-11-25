@@ -3,7 +3,7 @@
 브라우저에서 3D 자율주행 로봇을 직접 탐색하고 제어하는 **인터랙티브 경로 탐색 시뮬레이션 & 관제 대시보드**입니다.
 최종적으로는 시뮬레이터에 **실험 데이터 수집, 경로 탐색 알고리즘 벤치마크, 실제 데이터 기반 분석**을 더한 *Interactive 3D Robotics Simulation & Navigation Benchmark Platform*을 목표로 합니다. (시뮬레이터·벤치마크 엔진·분석 보고서·분석 대시보드 구현됨)
 
-> **현재 상태: Phase 9 — 시각적 완성도·성능 개선 완료.** 지원 환경은 노트북·데스크톱 브라우저(1280×720 이상)입니다.
+> **현재 상태: Phase 10 완료 (A\* 모방학습 정책 학습·평가·브라우저 연결).** 지원 환경은 노트북·데스크톱 브라우저(1280×720 이상)입니다.
 > 목적지를 클릭하면 로봇이 A\*로 장애물을 피하는 경로를 계산해 따라가고, 주행 중 장애물이 바뀌면 경로를 다시 계산합니다. 관제 패널에서 상태·재탐색 횟수·이벤트를 확인하고, 모든 주행은 10 Hz 시뮬레이션 데이터로 기록되어 JSON/CSV로 내려받을 수 있습니다. Node 벤치마크(`npm run bench`)로 A\*·Dijkstra·Weighted A\*를 시드 고정 지도 600개에서 비교한 데이터셋을 만들고 Python으로 분석했습니다 → [벤치마크 결과 보고서](docs/BENCHMARK_RESULTS.md). 브라우저의 **Experiments** 화면에서 직접 실험을 실행하고 **Analytics** 화면에서 결과를 차트로 탐색할 수 있습니다.
 
 ---
@@ -101,12 +101,13 @@ npm run dev          # http://localhost:5173
 
 | 조작 | 동작 |
 | --- | --- |
-| **Goal** 모드에서 칸 클릭 | 목적지 설정 → A\* 경로 계산 후 주행 |
+| **Goal** 모드에서 칸 클릭 | 목적지 설정 → 선택한 Planner(A\* 또는 MLP policy)로 경로 계산 후 주행 |
 | **Obstacle** 모드에서 칸 클릭 | 장애물 추가/제거 (주행 중이면 필요 시 재탐색) |
 | 드래그 / 휠 / 우클릭 드래그 | 카메라 회전 / 확대·축소 / 이동 |
-| `장애물 초기화` 버튼 | 장애물을 한 번에 모두 지우기 (주행 중이면 경로 재탐색) |
-| `Space` 또는 `일시정지` 버튼 | 일시정지 / 재개 |
-| `Esc` 또는 `취소` 버튼 | 목적지 취소 |
+| 관제 패널 `Planner`: `A*` / `MLP policy` | 경로 계획 방식 선택 (MLP는 처음 선택할 때 모델을 내려받고, 11×11 관측 창이 표시됨) |
+| `Clear obstacles` 버튼 | 장애물을 한 번에 모두 지우기 (주행 중이면 경로 재탐색) |
+| `Space` 또는 `Pause` / `Resume` 버튼 | 일시정지 / 재개 |
+| `Esc` 또는 `Cancel` 버튼 | 목적지 취소 |
 | 패널 Log 옆 `JSON` / `CSV` | 이번 세션의 주행 기록 다운로드 (CSV는 `runs.csv` + `samples.csv`) |
 | 상단 `Experiments` | 지도 크기·밀도·지도 수·알고리즘을 골라 브라우저에서 벤치마크 실행 (화면은 멈추지 않음) |
 | 상단 `Analytics` | 데이터셋 v1 또는 방금 실행한 결과를 필터·차트로 탐색, 원본 파일 다운로드 |
@@ -133,11 +134,12 @@ src/
 │   ├── benchmark.worker.ts, workerClient.ts  # 브라우저 실행
 │   ├── stats.ts, export.ts, records.ts, validate.ts, schema.ts
 ├── telemetry/            # 주행 데이터 (순수 TS)
-│   ├── schema.ts         # 데이터 스키마 v1.0.0 (docs/DATA_SCHEMA.md)
+│   ├── schema.ts         # 데이터 스키마 v1.1.0 (docs/DATA_SCHEMA.md)
 │   ├── recorder.ts       # 런·10 Hz 샘플 기록기 (수동·자동 공용)
 │   ├── driveSim.ts       # 결정론적 헤드리스 주행
 │   ├── export.ts         # JSON / CSV 직렬화
 │   └── validate.ts       # 데이터셋 유효성 검사
+├── ml/                   # 모방학습 (순수 TS): 특성·전문가 레이블·데이터 생성, MLP 순전파, 정책 롤아웃·평가, 브라우저 정책
 ├── simulation/           # 시뮬레이션 로직
 │   ├── motion.ts         # 로봇 운동학 스텝·경로 추종 (화면·헤드리스 공용)
 │   ├── route.ts          # 경로 추종·재탐색 규칙 (순수 TS)
@@ -148,6 +150,13 @@ src/
 └── ui/                   # 2D UI: 상단 내비게이션, 편집 툴바, 텔레메트리 패널
     ├── experiments/      # Experiments 화면 (Web Worker 실행)
     └── analytics/        # Analytics 화면 + 직접 구현한 SVG 차트
+
+scripts/                  # npm run bench (벤치마크), ml:data (학습 데이터), ml:eval (정책 평가)
+ml/                       # Python 학습 코드(train_policy.py)·검증 지표·에피소드 평가 결과
+models/                   # 학습된 정책 (robot-lab-policy@1 JSON) + Python–TS 일치 확인용 고정값
+analysis/                 # Python 분석 스크립트·결과 표·차트 (벤치마크, 학습 데이터, 최종 평가)
+data/                     # 벤치마크 데이터셋 v1, 학습 데이터셋 ml-v1 명세 (대용량 파일은 재생성)
+docs/                     # 데이터 스키마, 실험 설계, 결과 보고서, ML 설계·데이터·결과, 개발 기록
 ```
 
 `*.test.ts` 파일은 대상 파일 옆에 있습니다.
@@ -234,4 +243,4 @@ A\*가 고른 다음 이동을 지도학습으로 모방하는 **국소 관측(�
 
 ## 향후 개발 계획
 
-1. **Phase 10** — 강화학습 등 학습 기반 정책으로의 확장을 *검토*합니다. 실제로 학습하기 전까지는 AI 기능이 있다고 표기하지 않습니다.
+계획한 Phase 1~10은 모두 완료했습니다. 후속 연구 후보(DAgger, 반복 회피, 관측 창 확대 등)는 [ML 결과 보고서](docs/ML_RESULTS.md) §10에 제안으로만 정리했으며, 진행하게 되면 최종 평가에 사용한 test 분할이 아닌 새 데이터셋으로 평가합니다.
