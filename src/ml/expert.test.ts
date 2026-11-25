@@ -81,29 +81,37 @@ describe('costToGoField', () => {
 
 describe('optimalActionMask', () => {
   it('is a non-empty subset of the valid mask whose actions lower cost-to-go by exactly their cost', () => {
+    // Exhaustive over every free cell of every seeded map. Violations are collected and asserted
+    // once: calling expect() per cell × action made this test slow enough to time out under load.
+    const violations: string[] = []
     for (const { map, goal } of seededMaps()) {
       const field = costToGoField(map, goal)
       const { cols } = map.spec
       for (let index = 0; index < map.cells.length; index++) {
         if (map.cells[index] === 1) continue
         const cell = { col: index % cols, row: Math.floor(index / cols) }
+        const where = `${cols}x${map.spec.rows} cell ${cell.col},${cell.row}`
         const optimal = optimalActionMask(map, cell, field)
         const valid = validActionMask(map, cell)
-        expect(optimal & ~valid).toBe(0)
+        if ((optimal & ~valid) !== 0) violations.push(`${where}: optimal not within valid`)
         if (!Number.isFinite(field[index]) || field[index] === 0) {
-          expect(optimal).toBe(0)
+          if (optimal !== 0) violations.push(`${where}: optimal set should be empty`)
           continue
         }
-        expect(optimal).not.toBe(0)
+        if (optimal === 0) violations.push(`${where}: optimal set empty`)
         for (let a = 0; a < ACTIONS.length; a++) {
           const next = (cell.row + ACTIONS[a].dRow) * cols + cell.col + ACTIONS[a].dCol
-          const isOptimal = (optimal & (1 << a)) !== 0
-          if (isOptimal) expect(Math.abs(field[index] - field[next] - actionCost(a as ActionId))).toBeLessThanOrEqual(COST_EPSILON)
-          // A valid non-optimal action never beats the optimum.
-          else if (valid & (1 << a)) expect(actionCost(a as ActionId) + field[next]).toBeGreaterThan(field[index] + COST_EPSILON)
+          const cost = actionCost(a as ActionId)
+          if (optimal & (1 << a)) {
+            if (Math.abs(field[index] - field[next] - cost) > COST_EPSILON) violations.push(`${where}: action ${a} is not cost-exact`)
+          } else if (valid & (1 << a) && !(cost + field[next] > field[index] + COST_EPSILON)) {
+            // A valid non-optimal action never beats or ties the optimum.
+            violations.push(`${where}: non-optimal action ${a} matches the optimum`)
+          }
         }
       }
     }
+    expect(violations).toEqual([])
   })
 
   it('reports both tied first moves on an open map', () => {
