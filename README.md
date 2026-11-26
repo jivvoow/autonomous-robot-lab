@@ -1,84 +1,152 @@
 # Autonomous Robot Lab
 
-브라우저에서 3D 자율주행 로봇을 직접 탐색하고 제어하는 **인터랙티브 경로 탐색 시뮬레이션 & 관제 대시보드**입니다.
-최종적으로는 시뮬레이터에 **실험 데이터 수집, 경로 탐색 알고리즘 벤치마크, 실제 데이터 기반 분석**을 더한 *Interactive 3D Robotics Simulation & Navigation Benchmark Platform*을 목표로 합니다. (시뮬레이터·벤치마크 엔진·분석 보고서·분석 대시보드 구현됨)
+**Interactive 3D Robotics Simulation & Navigation Benchmark Platform**
 
-**데모: <https://autonomous-robot-lab.vercel.app/>** (노트북·데스크톱 브라우저, 설치 불필요)
+브라우저에서 격자 지도 위의 가상 로봇을 직접 조작하고, 경로 탐색 알고리즘을 시드 고정 실험으로 비교하고, A\*를 모방한 MLP 정책을 학습·평가한 프로젝트입니다. 모든 수치는 실제 실행 기록에서 나왔고, 같은 명령으로 다시 만들 수 있습니다.
 
-> **현재 상태: Phase 10 완료 (A\* 모방학습 정책 학습·평가·브라우저 연결).** 지원 환경은 노트북·데스크톱 브라우저(1280×720 이상)입니다.
-> 목적지를 클릭하면 로봇이 A\*로 장애물을 피하는 경로를 계산해 따라가고, 주행 중 장애물이 바뀌면 경로를 다시 계산합니다. 관제 패널에서 상태·재탐색 횟수·이벤트를 확인하고, 모든 주행은 10 Hz 시뮬레이션 데이터로 기록되어 JSON/CSV로 내려받을 수 있습니다. Node 벤치마크(`npm run bench`)로 A\*·Dijkstra·Weighted A\*를 시드 고정 지도 600개에서 비교한 데이터셋을 만들고 Python으로 분석했습니다 → [벤치마크 결과 보고서](docs/BENCHMARK_RESULTS.md). 브라우저의 **Experiments** 화면에서 직접 실험을 실행하고 **Analytics** 화면에서 결과를 차트로 탐색할 수 있습니다.
+**Live demo: <https://autonomous-robot-lab.vercel.app/>** (노트북·데스크톱 브라우저, 1280×720 이상, 설치 불필요)
+
+![Simulation: MLP policy가 장애물을 돌아 목적지로 주행하는 장면](docs/images/simulation.png)
+
+> **Scope:** 물리 기반 로봇 시뮬레이터가 아닙니다. 범위는 **격자 기반 경로 탐색 + 속도 제한이 있는 운동학적 로봇 이동 시각화**입니다. 동역학, 센서 노이즈, 충돌 물리는 시뮬레이션하지 않으며, Three.js는 렌더링에만 씁니다.
 
 ---
 
-## 프로젝트 개요
+## Highlights
 
-방문자가 웹 페이지에서 3D 공간의 목적지를 클릭하면, 로봇이 **A\* 경로 탐색 알고리즘**으로 경로를 계산해 이동하고, 장애물이 추가되면 경로를 다시 탐색하는 과정을 직접 체험할 수 있는 웹 애플리케이션을 목표로 합니다.
-
-### 범위에 대한 명확한 구분
-
-이 프로젝트는 **물리 기반 로봇 시뮬레이터가 아닙니다.**
-Three.js는 렌더링 엔진이며, 초기 구현은 다음 두 가지를 다룹니다.
-
-- 격자(grid) 지도 위에서의 경로 탐색 알고리즘 실행
-- 계산된 경로를 따라 움직이는 가상 로봇의 시각화
-
-동역학, 센서 노이즈, 충돌 물리 등은 시뮬레이션하지 않습니다.
-
-## 해결하고자 하는 문제
-
-경로 탐색 알고리즘은 코드나 2D 다이어그램만으로는 동작 과정을 직관적으로 이해하기 어렵습니다.
-이 프로젝트는 알고리즘의 입력(지도, 장애물, 목적지)과 출력(경로, 로봇 이동)을 3D 공간과 관제 화면에서 함께 보여 주어, **알고리즘이 환경 변화에 어떻게 반응하는지를 직접 조작하며 확인**할 수 있게 하는 것을 목표로 합니다.
-
-## 주요 기능
-
-| 기능 | 상태 |
+| 주제 | 결과 |
 | --- | --- |
-| 브라우저 기반 3D 씬 (조명, 바닥, 그림자) | ✅ 구현 |
-| 로봇 플레이스홀더 모델 (회전하는 LiDAR 유닛 포함) | ✅ 구현 |
-| 다크 테마 디자인 토큰 & 기본 레이아웃 | ✅ 구현 |
-| 20×20 격자 지도(셀 0.5m) & 격자↔월드 좌표 변환 | ✅ 구현 (단위 테스트) |
-| 클릭으로 장애물 추가·제거, 카메라 회전·확대·이동 | ✅ 구현 |
-| 클릭으로 목적지 설정 & 경로 추종 주행 | ✅ 구현 (운동학 단위 테스트) |
-| A\* 경로 탐색 (8방향, 모서리 가로지르기 금지) & 경로 시각화 | ✅ 구현 (단위 테스트, 무작위 맵에서 Dijkstra와 최적성 비교) |
-| 장애물 변경 시 경로 재탐색, 경로 없음 표시 | ✅ 구현 (단위 테스트) |
-| 관제 패널: 상태, 위치·셀·방향, 목적지, 주행 거리·시간, 남은 거리, 재탐색 횟수 | ✅ 구현 |
-| 이벤트 로그 (목적지 설정, 재탐색, 경로 없음, 일시정지, 도착 등) | ✅ 구현 |
-| 일시정지/재개 (Space), 목적지 취소 (Esc), 반응형 레이아웃 | ✅ 구현 |
-| 주행 데이터 기록 (런 요약 + 10 Hz 샘플, 수동/자동 구분) & JSON/CSV 내보내기 | ✅ 구현 (단위 테스트, [스키마](docs/DATA_SCHEMA.md)) |
-| 결정론적 헤드리스 주행 (고정 1/60 s 스텝) & 데이터 유효성 검사 | ✅ 구현 (단위 테스트) |
-| 탐색 공통 코어: A\*·Dijkstra·Weighted A\*, 확장/생성 노드 수 계측 | ✅ 구현 (단위 테스트) |
-| 시드 고정 지도 생성기, Node 벤치마크(`npm run bench`), 실험 데이터셋 v1 | ✅ 구현 ([실험 설계](docs/EXPERIMENT_DESIGN.md), [데이터](data/README.md)) |
-| Python 분석(재현 가능한 스크립트, 품질 점검 41개, 부트스트랩 CI) & 결과 보고서 | ✅ 구현 ([보고서](docs/BENCHMARK_RESULTS.md)) |
-| Experiments 화면: 실험 조건 설정 → Web Worker 실행(진행률·취소) → 결과 파일 다운로드 | ✅ 구현 |
-| Analytics 화면: 데이터셋 v1 / 브라우저 실행 결과, 필터, SVG 차트 3종(CI·데이터 표 포함), CSV 다운로드 | ✅ 구현 (브라우저 집계 = Python 분석, 유효숫자 6자리 교차 검증) |
+| **A\* vs Dijkstra** | 도달 가능한 지도 512개 모두에서 A\*가 최적 경로를 찾았고, 확장 노드는 Dijkstra의 **9.7%**, 계획 시간은 **23.5%**(지도별 비율의 중앙값) |
+| **Weighted A\*** | w = 1.5 → 3에서 확장 노드는 A\* 대비 0.70 → 0.62로 줄고, 최적이 아닌 경로 비율은 42.4% → 55.3%로 증가 |
+| **Imitation learning** | 주변 11×11칸만 보는 MLP 정책의 test 도착 성공률 **82.8%** [79.2, 85.9], 같은 관측의 greedy 기준선보다 **+16.0%p** |
+| **Generalization (OOD)** | 학습하지 않은 100×100 지도 57.8%, 장애물 밀도 40% 지도 37.0% |
+| **Browser = offline evaluation** | 브라우저 Simulation의 MLP·A\* 계획이 오프라인 평가와 val 504개 에피소드에서 완전히 일치 (테스트로 고정) |
 
-## 기술 스택
+괄호 안은 95% 신뢰구간입니다. 계산 시간은 한 PC에서 한 번 실행해 잰 상대 비교입니다.
+
+## What It Does
+
+화면은 세 가지이고, 상단 내비게이션으로 전환합니다.
+
+| View | 내용 |
+| --- | --- |
+| **Simulation** | 칸을 클릭해 목적지·장애물을 지정하면 로봇이 선택한 `Planner`(A\* 또는 MLP policy)로 경로를 계획해 주행합니다. 장애물이 바뀌면 재탐색하고, 관제 패널에 상태·위치·주행 거리·재탐색 횟수·이벤트 로그가 표시됩니다. 모든 주행은 10 Hz telemetry로 기록되어 JSON/CSV로 내려받을 수 있습니다. |
+| **Experiments** | 지도 크기·장애물 밀도·지도 수·알고리즘·seed를 골라 **Web Worker**에서 벤치마크를 실행합니다. `npm run bench`와 같은 실행기를 브라우저에서 돌리며, 결과 파일을 바로 받을 수 있습니다. |
+| **Analytics** | 커밋된 Dataset v1 또는 방금 실행한 결과를 필터와 SVG 차트(신뢰구간·데이터 표 포함)로 탐색합니다. 브라우저 집계값은 Python 분석과 유효숫자 6자리까지 교차 검증했습니다. |
+
+![Analytics: Dataset v1의 장애물 밀도별 도달 가능성](docs/images/analytics.png)
+
+## Data Pipeline
+
+모든 데이터는 seed로 다시 만들 수 있고, 실행 환경(Node 버전, OS, CPU, git commit)과 스키마 버전을 함께 기록합니다.
+
+```
+seeded map generator ──► benchmark runner ──► Dataset v1 (CSV/JSON) ──► Python analysis ──► report + figures
+        │                                                                                     │
+        └──► expert labels (A*, Dijkstra cost-to-go) ──► ml-v1 ──► training (scikit-learn) ──► policy JSON
+                                                                                               │
+                                     episode evaluation (TS) ◄─────────────────────────────────┘
+                                     browser Simulation (same rollout rules)
+```
+
+| 데이터 | 만드는 방법 | 내용 |
+| --- | --- | --- |
+| **Drive telemetry** | 브라우저 수동 주행, 또는 고정 1/60 s 스텝의 결정론적 headless 주행 | 런 요약 + 10 Hz 샘플. `source = manual / auto`로 구분합니다. ([schema](docs/DATA_SCHEMA.md)) |
+| **Benchmark Dataset v1** | `npm run bench -- --preset full` | 지도 600개(20·50·100칸 × 밀도 5~40% × 40개), 계획 기록 3,000건, 시간 원시값 30,000개, headless 주행 600회 ([design](docs/EXPERIMENT_DESIGN.md), [data](data/README.md)) |
+| **ML dataset ml-v1** | `npm run ml:data` | train 지도 3,000개(샘플 445,440), val 504, test 504, test_ood 300. 지도 seed 단위로 나눕니다. ([dataset](docs/ML_DATASET.md)) |
+
+데이터 품질 원칙은 다음과 같습니다.
+- **분리 측정:** 정확성 지표(경로 비용, 확장·생성 노드 수)와 계산 시간을 별도 실행으로 잽니다. 시간은 warm-up 후 배치 반복 측정하고 원시값을 모두 보존합니다.
+- **결과 구분:** 경로 없음(정상 결과)과 프로그램 오류를 다른 값으로 기록하고, 실패 사례를 지우지 않습니다.
+- **충돌 필드 없음:** 충돌 판정은 구현하지 않았으므로(로봇은 구조적으로 장애물 칸에 들어가지 않음) 충돌 관련 필드를 만들지 않습니다.
+- **누수 검사:** ml-v1의 분할 간, 그리고 Dataset v1과의 `map_id` 겹침은 0건입니다. 분할 간 최소 해밍 거리는 20×20에서 24(대칭 변환 포함)입니다. 세 번 생성한 데이터 파일 16개의 SHA-256이 모두 같았습니다.
+
+## Benchmark Results
+
+세 알고리즘은 하나의 탐색 코어(f = g + w·h)를 공유하고 가중치만 다릅니다: Dijkstra(w = 0), A\*(w = 1), Weighted A\*(w = 1.5·2·3). 같은 지도·출발점·목적지·이동 규칙(8방향, 모서리 가로지르기 금지)에서 비교했습니다.
+
+- **A\* vs Dijkstra:** 확장 노드 9.7% [8.6, 11.1], 계획 시간 23.5% [21.4, 26.6]입니다. 이점은 100×100 지도에서 크고, 20×20·밀도 40%에서 작습니다.
+- **경로가 없는 지도(88개):** 모든 알고리즘이 같은 수의 노드를 확장했고, A\*는 heuristic 계산 비용 때문에 Dijkstra보다 중앙값 12.0% 느렸습니다.
+- **Weighted A\*:** 최대 비용 증가는 30.5%로 이론 상한(w − 1) 안이었고, 20×20에서는 탐색량 절감이 확인되지 않았습니다.
+- **Planned vs driven:** 자동 주행 512회에서 실제 이동 거리는 계획 경로보다 중앙값 1.1%(최대 3.2%) 길었습니다.
+
+전체 보고서는 [docs/BENCHMARK_RESULTS.md](docs/BENCHMARK_RESULTS.md)에 있습니다(데이터 품질 점검 41개, bootstrap CI, 차트 7개).
+
+## Imitation Learning Policy
+
+A\*가 고른 다음 이동을 지도학습으로 따라 하는 **behavior cloning** 정책입니다. 강화학습이 아니며, 로봇은 지도 전체가 아니라 주변 11×11칸만 봅니다.
+
+### Training
+- **Input:** 11×11 local window(121칸, 장애물·지도 밖 = 1) + goal 특성 6개(방향 단위 벡터, 거리, 창 기준 상대 위치, 창 안에 있는지) = 127차원. 지도 전체·거리장·경로는 입력에 넣지 않습니다.
+- **Label:** A\*의 다음 행동(8방향). 같은 비용의 최적 행동이 여럿이면 Dijkstra cost-to-go로 구한 **optimal action set**을 함께 기록합니다(상태의 약 24%).
+- **Augmentation:** D4 대칭(회전·반사 8가지)
+- **Model selection:** scikit-learn으로 학습하고 val로만 골랐습니다. val optimal-action accuracy는 greedy 0.833, logistic regression 0.921, **MLP 128×64 0.945(선택)**입니다.
+- **Export:** 모델을 `robot-lab-policy@1` JSON으로 내보내고, TypeScript 순전파와 Python의 출력 차이를 parity fixture로 확인합니다(최대 1.7e-15).
+
+### Evaluation protocol
+- **Episode:** 정책을 실제로 한 걸음씩 굴려 목적지 도착 여부를 봅니다. step budget은 3 × 최적 이동 수 + 10입니다.
+- **Loop rule:** 결정론적·무기억 정책이 정적 지도에서 같은 칸을 다시 방문하면 영원히 같은 고리를 돌므로, 첫 재방문을 loop 실패로 판정합니다.
+- **Pre-registration:** 모델 파일·명령·주 지표·해석 원칙을 [ML_DESIGN §11](docs/ML_DESIGN.md)에 먼저 커밋한 뒤 test·test_ood를 **각 1회만** 실행했습니다. 이후 test 결과를 보고 모델을 고치지 않습니다.
+
+### Results
+
+| 도착 성공률 (도달 가능 에피소드, 95% CI) | test | OOD: 100×100 | OOD: density 40% |
+| --- | --- | --- | --- |
+| A\* (지도 전체를 앎, 정보 조건이 다른 기준선) | 100% | 100% | 100% |
+| **MLP policy (주변 11×11만 봄)** | **82.8%** [79.2, 85.9] | 57.8% [49.7, 65.5] | 37.0% [25.4, 50.4] |
+| Greedy baseline (같은 관측, 학습 없음) | 66.8% [62.5, 70.8] | 29.3% [22.5, 37.1] | 31.5% [20.7, 44.7] |
+
+- **같은 정보 조건의 비교:** MLP는 greedy보다 test +16.0%p [+12.7, +19.5], 100×100 +28.6%p 높았습니다(에피소드 짝 비교). 밀도 40%에서는 차이를 구분할 수 없습니다.
+- **step accuracy와 성공률:** test step accuracy 94.6%가 도착 성공률 82.8%로 이어졌습니다.
+- **실패 원인:** 실패는 모두 국소 관측으로 벗어날 수 없는 loop였고, 장애물 밀도 30%와 긴 경로에 몰립니다. 세 정책의 실패 집합이 거의 겹쳐, 무기억·국소 관측 정책의 구조적 한계로 해석했습니다.
+- **브라우저에서 확인:** Simulation의 `Planner`에서 `MLP policy`를 고르면 정책이 보는 11×11 관측 창이 바닥에 표시되고, 막다른 곳에서는 `Stuck`으로 멈춥니다. 모델(gzip 약 126 KB)은 처음 선택할 때만 내려받습니다.
+
+자세한 내용은 [ML design](docs/ML_DESIGN.md), [ML dataset](docs/ML_DATASET.md), [ML results](docs/ML_RESULTS.md)에 있습니다.
+
+## Engineering Notes
+
+개발 중 실제로 부딪히고 측정으로 원인을 확인한 문제들입니다. 전체 기록은 [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md)에 있습니다.
+
+| 문제 | 원인 | 해결 |
+| --- | --- | --- |
+| 번들을 나눴더니 3D 준비가 324 → 494 ms로 **오히려 느려짐** | 3D 청크는 약 95 ms에 다 받았지만, React 19가 **Suspense** 내용 표시를 일부러 늦춤(최대 약 300 ms) | `React.lazy` 대신 일반 상태 갱신으로 모듈을 불러오고 `modulepreload`를 함께 사용. 진입 JS 1,216 → 252 kB, 3D 준비 250 ms |
+| 브라우저 실험이 지도당 약 5초 | batch calibration이 탐색 1회 시간을 재는데, 브라우저 타이머(약 0.1 ms)에서 수 µs 탐색이 0으로 읽혀 모든 배치가 상한(10,000회)에 고정. Python 분석에서 발견한 "배치의 39.8%가 목표보다 짧음"도 같은 원인 | 배치를 두 배씩 늘려 목표 시간을 넘는 첫 크기를 쓰도록 변경. 지도당 약 0.14초 |
+| 내보낸 telemetry에서 속도 위반(최대 2.15 m/s, 한도 1.2) | 데이터 **validator**가 발견. 도착 콜백이 그 프레임의 시간을 기록기에 반영하기 전에 호출됨 | 프레임 보고를 도착 콜백보다 먼저 하도록 순서 변경, 재수집 데이터 위반 0건 |
+| 첫 화면 CSS가 28 → 263 kB | 한국어 글꼴(Plex Sans KR)의 `@font-face` 선언이 첫 화면 CSS에 포함됨 | 한글이 나오는 Experiments·Analytics 청크에서만 글꼴을 불러오도록 이동, 28.7 kB로 복구 |
+| 테스트가 3회 중 1회 간헐 실패 | 전수 검사 테스트가 셀×행동마다 `expect`를 호출해 병렬 실행에서 5초 제한 초과 | 위반을 모아 한 번만 단언, 1.7 s → 106 ms |
+| GitHub Pages 같은 하위 경로 배포에서 3D 미리 받기 실패 | 직접 만든 Vite 플러그인이 `modulepreload` 주소를 사이트 루트로 고정 | Vite `base` 설정을 따르도록 수정, 하위 경로 빌드에서 전체 흐름 검증 |
+| 브라우저 정책이 평가한 정책과 같은지 보장 | 브라우저 계획 코드와 오프라인 평가기가 별도 경로 | val 504개 지도를 seed로 다시 만들어 결과·이동 수·경로 비용이 평가 CSV와 일치하는지 검사하는 테스트 추가 |
+
+## Tech Stack
 
 | 영역 | 기술 |
 | --- | --- |
-| UI | React 19, TypeScript |
-| 빌드 | Vite |
-| 3D 렌더링 | Three.js, React Three Fiber, @react-three/drei |
-| 스타일 | Tailwind CSS v4 |
-| 린트 | oxlint |
-| 테스트 | Vitest |
-| 상태 관리 | Zustand *(공유 시뮬레이션 상태가 생기는 시점에 도입 예정)* |
+| App | React 19, TypeScript (strict), Vite |
+| 3D | Three.js, React Three Fiber, @react-three/drei |
+| UI | Tailwind CSS v4, 직접 구현한 SVG 차트, IBM Plex Sans / Mono (로컬 번들) |
+| Benchmark | Node + tsx (CLI), Web Worker (browser) |
+| Analysis | Python, NumPy, Pandas, Matplotlib, SciPy |
+| ML | scikit-learn (CPU 학습), TypeScript 순전파 (추론) |
+| Quality | Vitest (359 tests), oxlint |
+| Deploy | Vercel (정적 호스팅) |
 
-모든 의존성은 무료 오픈소스이며, 외부 API·클라우드 서비스 없이 로컬에서 실행됩니다.
+모든 의존성은 무료 오픈소스입니다. 외부 API·서버·DB 없이 로컬에서 실행되며, 배포된 사이트도 정적 파일만 제공합니다.
 
-## 성능
+## Performance
 
-노트북(Intel i7-1165G7, Iris Xe GPU, Chrome 헤드리스 + 실제 GPU)에서 프로덕션 빌드를 측정한 값입니다(5회 중앙값). 측정 방법은 [개발 기록](docs/DEVELOPMENT_LOG.md)에 있습니다.
+노트북(Intel i7-1165G7, Iris Xe GPU, 헤드리스 Chrome + 실제 GPU)에서 프로덕션 빌드를 측정했습니다(5회 중앙값). 측정 방법은 [개발 기록](docs/DEVELOPMENT_LOG.md)에 있습니다.
 
 | 항목 | Phase 9 이전 | Phase 9 이후 |
 | --- | --- | --- |
-| 진입 JS 청크 | 1,216 kB (gzip 336 kB) | 252 kB (gzip 80 kB) + 3D 청크 972 kB (gzip 259 kB, 미리 받기) |
-| 첫 화면 표시 (로컬 / 10 Mbps) | 240 / 552 ms | 120 / 344 ms |
-| 3D 장면 준비 (로컬 / 10 Mbps) | 324 / 644 ms | 250 / 577 ms |
-| 프레임 (대기 / 주행) | 60 fps / 60 fps | 60 fps / 60 fps (화면 주사율 상한) |
-| 그리기 호출 (대기 / 주행) | 21 / 25.7 회 | 16 / 20.9 회 |
+| Entry JS | 1,216 kB (gzip 336 kB) | 252 kB (gzip 80 kB) + 3D 청크 972 kB (gzip 259 kB, preload) |
+| First paint (로컬 / 10 Mbps) | 240 / 552 ms | 120 / 344 ms |
+| 3D scene ready (로컬 / 10 Mbps) | 324 / 644 ms | 250 / 577 ms |
+| Frame rate (대기 / 주행) | 60 / 60 fps | 60 / 60 fps (화면 주사율 상한) |
+| Draw calls (대기 / 주행) | 21 / 25.7 | 16 / 20.9 |
 
-## 설치 및 실행
+Phase 10에서 정책 계획 코드와 라틴 글꼴이 추가된 뒤 재측정한 값은 로컬 140 / 290 ms, 10 Mbps 360 / 640 ms 수준입니다.
+
+## Getting Started
 
 **요구 사항:** Node.js 20.19 이상 (개발 환경: Node 24)
 
@@ -89,160 +157,74 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-| 스크립트 | 설명 |
+| 명령 | 설명 |
 | --- | --- |
-| `npm run dev` | 개발 서버 실행 |
-| `npm run typecheck` | TypeScript 타입 검사 |
-| `npm run lint` | oxlint 정적 분석 |
+| `npm run dev` | 개발 서버 |
+| `npm run typecheck` / `npm run lint` | TypeScript 타입 검사 / oxlint |
 | `npm test` | Vitest 단위 테스트 |
-| `npm run bench -- --preset full` | 내비게이션 벤치마크 실행 → `data/benchmarks/<id>/` (약 2분) |
-| `npm run build` | 타입 검사 후 프로덕션 빌드 (`dist/`) |
-| `npm run preview` | 빌드 결과 미리보기 |
+| `npm run build` / `npm run preview` | 프로덕션 빌드(`dist/`) / 미리보기 |
+| `npm run bench -- --preset full` | 벤치마크 실행 → `data/benchmarks/<id>/` (약 2분) |
+| `npm run ml:data` | 학습 데이터셋 ml-v1 생성 (약 33초) |
+| `npm run ml:eval` | 정책 에피소드 평가 (val. test는 `--final`이 있어야 실행) |
 
-## 사용 방법
+### Reproduce the analysis
+
+Python 분석·학습은 로컬 venv를 씁니다(Windows 기준 경로).
+
+```bash
+python -m venv analysis/.venv
+analysis/.venv/Scripts/python -m pip install -r analysis/requirements.lock.txt
+analysis/.venv/Scripts/python analysis/analyze_benchmark.py     # 벤치마크 보고서 수치·차트
+analysis/.venv/Scripts/python ml/train_policy.py               # 학습 → val 선택 → JSON 내보내기
+analysis/.venv/Scripts/python analysis/analyze_ml_results.py    # 최종 평가 분석
+```
+
+## Controls (Simulation)
 
 | 조작 | 동작 |
 | --- | --- |
-| **Goal** 모드에서 칸 클릭 | 목적지 설정 → 선택한 Planner(A\* 또는 MLP policy)로 경로 계산 후 주행 |
-| **Obstacle** 모드에서 칸 클릭 | 장애물 추가/제거 (주행 중이면 필요 시 재탐색) |
+| **Goal** 모드에서 칸 클릭 | 목적지 설정 → 선택한 `Planner`로 경로 계산 후 주행 |
+| **Obstacle** 모드에서 칸 클릭 | 장애물 추가·제거 (주행 중이면 필요할 때 재탐색) |
 | 드래그 / 휠 / 우클릭 드래그 | 카메라 회전 / 확대·축소 / 이동 |
-| 관제 패널 `Planner`: `A*` / `MLP policy` | 경로 계획 방식 선택 (MLP는 처음 선택할 때 모델을 내려받고, 11×11 관측 창이 표시됨) |
-| `Clear obstacles` 버튼 | 장애물을 한 번에 모두 지우기 (주행 중이면 경로 재탐색) |
-| `Space` 또는 `Pause` / `Resume` 버튼 | 일시정지 / 재개 |
-| `Esc` 또는 `Cancel` 버튼 | 목적지 취소 |
-| 패널 Log 옆 `JSON` / `CSV` | 이번 세션의 주행 기록 다운로드 (CSV는 `runs.csv` + `samples.csv`) |
-| 상단 `Experiments` | 지도 크기·밀도·지도 수·알고리즘을 골라 브라우저에서 벤치마크 실행 (화면은 멈추지 않음) |
-| 상단 `Analytics` | 데이터셋 v1 또는 방금 실행한 결과를 필터·차트로 탐색, 원본 파일 다운로드 |
+| `Planner`: `A*` / `MLP policy` | 경로 계획 방식 선택 (MLP는 처음 선택할 때 모델을 내려받음) |
+| `Clear obstacles` | 장애물 한 번에 모두 지우기 |
+| `Space` 또는 `Pause` / `Resume` | 일시정지 / 재개 |
+| `Esc` 또는 `Cancel` | 목적지 취소 |
+| Log 옆 `JSON` / `CSV` | 이번 세션의 주행 기록 다운로드 |
 
-## 프로젝트 폴더 구조
+## Project Structure
 
 ```
 src/
-├── main.tsx              # 엔트리 포인트
-├── App.tsx               # 페이지 레이아웃 (3D 캔버스 + UI 오버레이)
-├── index.css             # Tailwind 및 디자인 토큰 (@theme)
-├── map/                  # 격자 지도 (React·Three.js 비의존 순수 TS)
-│   ├── coordinates.ts    # 격자 규격, 격자↔월드 좌표 변환
-│   └── gridMap.ts        # 불변 장애물 지도
-├── pathfinding/          # 경로 탐색 (순수 TS)
-│   ├── search.ts         # 공통 best-first 코어 (A*, Dijkstra, Weighted A*), 노드 수 계측
-│   ├── aStar.ts          # findPath (앱용 A* 래퍼), pathCost
-│   └── types.ts          # 공통 탐색 인터페이스
-├── benchmark/            # 벤치마크 엔진 (순수 TS, Node·브라우저 공용)
-│   ├── prng.ts           # 시드 고정 난수 (mulberry32)
-│   ├── mapGenerator.ts   # 균등 무작위 지도 생성
-│   ├── runner.ts         # 정확성 측정 + 시간 측정 + 헤드리스 주행
-│   ├── aggregate.ts      # Analytics 집계 (Wilson·부트스트랩 CI)
-│   ├── benchmark.worker.ts, workerClient.ts  # 브라우저 실행
-│   ├── stats.ts, export.ts, records.ts, validate.ts, schema.ts
-├── telemetry/            # 주행 데이터 (순수 TS)
-│   ├── schema.ts         # 데이터 스키마 v1.1.0 (docs/DATA_SCHEMA.md)
-│   ├── recorder.ts       # 런·10 Hz 샘플 기록기 (수동·자동 공용)
-│   ├── driveSim.ts       # 결정론적 헤드리스 주행
-│   ├── export.ts         # JSON / CSV 직렬화
-│   └── validate.ts       # 데이터셋 유효성 검사
-├── ml/                   # 모방학습 (순수 TS): 특성·전문가 레이블·데이터 생성, MLP 순전파, 정책 롤아웃·평가, 브라우저 정책
-├── simulation/           # 시뮬레이션 로직
-│   ├── motion.ts         # 로봇 운동학 스텝·경로 추종 (화면·헤드리스 공용)
-│   ├── route.ts          # 경로 추종·재탐색 규칙 (순수 TS)
-│   ├── useSimulation.ts  # 지도·목적지·경로·주행 상태 React 훅
-│   └── types.ts
-├── scene/                # 3D 렌더링: Canvas, 카메라, 그리드·피킹, 장애물, 경로선, 목적지 마커
-├── robot/                # 로봇 3D 모델, 이동 제어
-└── ui/                   # 2D UI: 상단 내비게이션, 편집 툴바, 텔레메트리 패널
-    ├── experiments/      # Experiments 화면 (Web Worker 실행)
-    └── analytics/        # Analytics 화면 + 직접 구현한 SVG 차트
-
-scripts/                  # npm run bench (벤치마크), ml:data (학습 데이터), ml:eval (정책 평가)
-ml/                       # Python 학습 코드(train_policy.py)·검증 지표·에피소드 평가 결과
-models/                   # 학습된 정책 (robot-lab-policy@1 JSON) + Python–TS 일치 확인용 고정값
-analysis/                 # Python 분석 스크립트·결과 표·차트 (벤치마크, 학습 데이터, 최종 평가)
-data/                     # 벤치마크 데이터셋 v1, 학습 데이터셋 ml-v1 명세 (대용량 파일은 재생성)
-docs/                     # 데이터 스키마, 실험 설계, 결과 보고서, ML 설계·데이터·결과, 개발 기록
+├── map/           # 격자 지도·좌표 변환 (순수 TS)
+├── pathfinding/   # 공통 탐색 코어: A*, Dijkstra, Weighted A*, 노드 수 계측 (순수 TS)
+├── simulation/    # 운동학 스텝·경로 추종, 재탐색 규칙, 시뮬레이션 상태 훅
+├── telemetry/     # 주행 기록 스키마·기록기·headless 주행·내보내기·검증
+├── benchmark/     # 지도 생성기, 실행기, 통계, 집계, Web Worker (Node·브라우저 공용)
+├── ml/            # 특성·전문가 레이블·데이터 생성, MLP 순전파, 롤아웃·평가, 브라우저 정책
+├── scene/, robot/ # 3D 렌더링 (React Three Fiber)
+└── ui/            # 내비게이션, 관제 패널, Experiments, Analytics, SVG 차트
+scripts/           # npm run bench / ml:data / ml:eval
+ml/, models/       # Python 학습 코드·평가 결과, 학습된 정책 JSON + parity fixture
+analysis/          # Python 분석 스크립트·결과 표·차트
+data/              # Benchmark Dataset v1, ml-v1 명세
+docs/              # 스키마, 실험 설계, 결과 보고서, ML 문서, 개발 기록
 ```
 
-`*.test.ts` 파일은 대상 파일 옆에 있습니다.
+`map/`, `pathfinding/` 같은 로직은 React·Three.js를 import하지 않는 순수 TypeScript라 Node와 브라우저에서 같은 코드를 씁니다. 테스트 파일은 대상 옆에 둡니다(`aStar.ts` ↔ `aStar.test.ts`).
 
-### 좌표계
+## Documentation
 
-- 단위는 미터, 바닥은 XZ 평면(Y가 위쪽)입니다.
-- 격자는 월드 원점 중심의 20×20칸(10m × 10m)이며, `col`은 +X, `row`는 +Z 방향으로 증가합니다.
-- 로봇은 로컬 +Z가 전진 방향이고, heading은 Y축 회전각(0 = +Z)입니다.
+| 문서 | 내용 |
+| --- | --- |
+| [DATA_SCHEMA.md](docs/DATA_SCHEMA.md) | 주행·벤치마크 데이터 스키마 |
+| [EXPERIMENT_DESIGN.md](docs/EXPERIMENT_DESIGN.md) | 벤치마크 실험 설계·재현 방법 |
+| [BENCHMARK_RESULTS.md](docs/BENCHMARK_RESULTS.md) | 벤치마크 분석 보고서 |
+| [ML_DESIGN.md](docs/ML_DESIGN.md) | 모방학습 설계, 평가 사전 고정(§11) |
+| [ML_DATASET.md](docs/ML_DATASET.md) | 학습 데이터셋 분석·누수 검사 |
+| [ML_RESULTS.md](docs/ML_RESULTS.md) | 최종 평가 결과, 한계, 후속 연구 후보 |
+| [DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) | 단계별 작업·결정·해결한 문제 |
 
-### 범위 메모
+## Status
 
-로봇 이동은 속도·회전 속도 제한이 있는 **운동학적 이동**이며 물리 시뮬레이션이 아닙니다.
-
-### 주행 데이터
-
-- 목적지를 지정할 때마다 한 **런**이 시작되고, 도착·취소·새 목적지 지정으로 끝납니다. 런 요약(계획 경로 길이, 실제 이동 거리, 주행·일시정지 시간, 재탐색 횟수, 종료 이유)과 시뮬레이션 시간 기준 **10 Hz 샘플**(위치, 방향, 속도, 누적 거리, 상태)을 기록합니다.
-- 화면에서 조작한 **수동 주행**(`source = manual`)과 3D 렌더링 없이 고정 1/60 s 스텝으로 실행하는 **자동 주행**(`source = auto`, 결정론적)은 같은 운동학 코드와 같은 기록기를 쓰며 데이터에서 구분됩니다.
-- 모든 값은 시뮬레이션 데이터입니다. 충돌 판정은 구현돼 있지 않아 충돌 관련 필드는 없습니다. 필드 정의와 측정 방법은 [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md)에 있습니다.
-
-### 내비게이션 벤치마크
-
-- 세 알고리즘은 하나의 탐색 코어(f = g + w·h)를 공유하며 가중치만 다릅니다: Dijkstra(w=0), A\*(w=1), Weighted A\*(w=1.5·2·3). 같은 지도·출발점·목적지·이동 규칙에서 비교합니다.
-- 정확성 지표(경로 비용, 최적 대비 비용 증가율, 확장/생성 노드 수)와 계산 시간을 **별도 실행으로 분리**해 측정합니다. 시간은 워밍업 후 배치 반복 측정하고 원시값을 모두 저장합니다.
-- 데이터셋 v1: 지도 600개(20·50·100칸 × 장애물 5~40% × 40개), 계획 기록 3,000건, 시간 원시값 30,000개, 헤드리스 주행 600회. 같은 시드로 재실행하면 시간 외 결과가 동일하게 재현됩니다.
-
-### 분석 결과 요약
-
-[docs/BENCHMARK_RESULTS.md](docs/BENCHMARK_RESULTS.md)의 결론에서 옮긴 숫자입니다. 모두 데이터셋 v1에서 스크립트로 계산한 값이며, 시간은 한 PC·한 번의 실행에서 잰 상대 비교입니다.
-
-- **A\* vs Dijkstra** (도달 가능 지도 512개, 지도별 비율의 중앙값 [95% 부트스트랩 CI]): A\*는 모든 지도에서 최적 경로를 찾았고, 확장 노드는 Dijkstra의 9.7% [8.6, 11.1], 계획 시간은 23.5% [21.4, 26.6]였습니다. 이점은 100×100 지도에서 크고 20×20·밀도 40%에서 작습니다.
-- **경로가 없는 지도** (88개): 모든 알고리즘이 같은 수의 노드를 확장했고, A\*는 Dijkstra보다 중앙값 12.0% 느렸습니다(휴리스틱 계산 비용).
-- **Weighted A\*** (w = 1.5 → 3): A\* 대비 확장 노드 0.70 → 0.62, 최적이 아닌 경로 비율 42.4% → 55.3%, 최대 비용 증가 30.5%(이론 상한 w−1 이내). 20×20에서는 탐색량 절감이 확인되지 않았습니다.
-- **계획 vs 주행** (자동 주행 512개): 실제 이동 거리는 계획 경로보다 중앙값 1.1%(최대 3.2%) 길었습니다.
-
-재현: `analysis/.venv`를 만들고(`python -m venv analysis/.venv` → `analysis/.venv/Scripts/python -m pip install -r analysis/requirements.lock.txt`) `analysis/.venv/Scripts/python analysis/analyze_benchmark.py`를 실행합니다.
-
-### 모방학습 주행 정책 (Phase 10)
-
-A\*가 고른 다음 이동을 지도학습으로 모방하는 **국소 관측(로봇 주변 11×11칸) MLP 정책**을 학습하고, 실제 주행 에피소드로 평가했습니다. 평가 방법은 결과를 보기 전에 고정했고 test는 한 번만 실행했습니다. 자세한 내용: [설계](docs/ML_DESIGN.md) · [데이터](docs/ML_DATASET.md) · [결과](docs/ML_RESULTS.md).
-
-| 도착 성공률 (도달 가능 에피소드, 95% CI) | test | 미학습: 100×100 지도 | 미학습: 밀도 40% |
-| --- | --- | --- | --- |
-| A\* (지도 전체를 앎 — 정보 조건이 다른 기준선) | 100% | 100% | 100% |
-| **MLP 정책 (주변 11×11만 봄)** | **82.8%** [79.2, 85.9] | 57.8% [49.7, 65.5] | 37.0% [25.4, 50.4] |
-| 탐욕 정책 (같은 관측, 학습 없음) | 66.8% [62.5, 70.8] | 29.3% [22.5, 37.1] | 31.5% [20.7, 44.7] |
-
-- 같은 정보 조건에서 MLP는 탐욕 기준선보다 test +16.0%p, 100×100 +28.6%p 높았습니다(에피소드 짝 비교). 밀도 40%에서는 차이를 구분할 수 없습니다.
-- 단계별 최적 행동 정확도 94.6%가 도착률 82.8%로 이어졌습니다. 실패는 모두 국소 관측으로 벗어날 수 없는 반복(loop)이며, 장애물 밀도 30%·긴 경로에 몰립니다.
-- 이는 모방학습(behavior cloning)이며 강화학습이나 물리 시뮬레이션이 아닙니다.
-- **브라우저에서 직접 확인:** Simulation 관제 패널의 `Planner`에서 `MLP policy`를 고르면, 목표를 정할 때마다 정책을 한 걸음씩 실행한 경로로 로봇이 주행하고 정책이 보는 11×11 관측 창이 바닥에 표시됩니다. 막다른 곳에서는 `Stuck`으로 멈추며, 같은 목표의 A\* 최적 거리가 함께 표시됩니다. 모델(gzip 약 126 KB)은 처음 선택할 때만 내려받습니다.
-
-### 경로 탐색 동작
-
-- **A\*:** 8방향 이동(직선 비용 1, 대각 √2), octile 휴리스틱으로 최단 경로를 보장합니다. 대각 이동은 양옆 두 칸이 모두 비어 있을 때만 허용해 장애물 모서리를 가로지르지 않습니다.
-- **재탐색:** 새 장애물이 남은 경로를 막거나, 장애물이 제거되거나, 목적지에 도달할 수 없는 상태일 때 경로를 다시 계산합니다. 로봇이 이미 향하던 칸에서 다시 출발하므로 주행 중 급정지하지 않습니다.
-- **경로 없음:** 목적지가 막혀 있으면 상태가 `No path`로 바뀌고 목적지 마커가 경고색이 됩니다. 장애물을 치우면 자동으로 다시 출발합니다.
-
-이후 단계에서 필요해지는 시점에 다음을 추가할 예정입니다.
-
-| 항목 | 도입 시점 | 역할 |
-| --- | --- | --- |
-| 공유 상태 스토어 | 필요 시 | 컴포넌트 트리가 깊어져 props 전달이 번거로워지면 Zustand 도입 검토 |
-
-### 설계 원칙
-
-- **도메인 기준 분리** — 파일 종류(components/hooks)가 아니라 *무엇을 다루는지*(scene, robot, map, pathfinding)로 폴더를 나눕니다.
-- **알고리즘은 렌더링과 독립** — `map/`, `pathfinding/`은 React·Three.js를 import하지 않는 순수 TypeScript로 작성해 단독으로 테스트할 수 있게 하고, 향후 Python 백엔드 등으로 이전하더라도 경계가 명확하도록 합니다.
-- **테스트는 대상 파일 옆에** — `aStar.ts` / `aStar.test.ts`처럼 같은 폴더에 둡니다.
-- **필요할 때 만든다** — 빈 폴더나 미래용 추상화를 미리 만들지 않습니다.
-
-## 현재 개발 상태
-
-- [x] **Phase 1 — 프로젝트 기반 구축**
-- [x] Phase 2 — 3D 시뮬레이션 환경 (그리드, 격자 지도, 좌표 변환, 장애물, 카메라, 목적지, 기본 이동)
-- [x] Phase 3 — 자율주행 알고리즘 (A\*, 경로 시각화, 재탐색, 단위 테스트)
-- [x] Phase 4 — 관제 대시보드 (텔레메트리, 재탐색 횟수, 이벤트 로그, 일시정지/재개/취소)
-- [x] Phase 5 — 주행 데이터 수집 (스키마, 주행 기록, 수동/자동 주행 구분, CSV/JSON 내보내기)
-- [x] Phase 6 — 자동 실험 플랫폼 (시드 고정 지도 생성, Dijkstra·Weighted A\*, Node 벤치마크, 데이터셋 v1)
-- [x] Phase 7 — 데이터 분석 (Python·Pandas, 알고리즘·장애물 밀도·지도 크기별 비교, 보고서)
-- [x] Phase 8 — 인터랙티브 분석 대시보드 (Simulation / Experiments / Analytics)
-- [x] Phase 9 — 시각적 완성도 및 성능 (UI 정리, 렌더링 성능, 번들 분할)
-- [x] Phase 10 — AI·ML 확장: A\* 모방학습 주행 정책 (설계 → 데이터 → 학습 → 에피소드 평가 → 최종 평가, [결과](docs/ML_RESULTS.md)). 브라우저 연결 완료: Simulation에서 `Planner: A* / MLP policy` 선택
-
-## 향후 개발 계획
-
-계획한 Phase 1~10은 모두 완료했습니다. 후속 연구 후보(DAgger, 반복 회피, 관측 창 확대 등)는 [ML 결과 보고서](docs/ML_RESULTS.md) §10에 제안으로만 정리했으며, 진행하게 되면 최종 평가에 사용한 test 분할이 아닌 새 데이터셋으로 평가합니다.
+계획한 Phase 1~10을 모두 완료했습니다: 3D 시뮬레이션, A\* 내비게이션, 관제 대시보드, 주행 데이터 수집, 자동 실험 플랫폼, Python 분석, 인터랙티브 분석 대시보드, 성능·완성도, 모방학습 정책. 후속 연구 후보(DAgger, loop 회피, 관측 창 확대 등)는 [ML_RESULTS §10](docs/ML_RESULTS.md)에 제안으로만 정리했습니다. 진행하게 되면 최종 평가에 쓴 test 분할이 아닌 새 데이터셋으로 평가합니다.
