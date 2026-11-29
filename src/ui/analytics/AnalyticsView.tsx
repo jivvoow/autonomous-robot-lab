@@ -36,22 +36,15 @@ function describeUserAgent(ua: string): string {
   return [browser ? `${name} ${browser[2]}` : name, os].filter(Boolean).join(' · ')
 }
 
-function Provenance({ data }: { data: ExperimentData }) {
-  const { experiment } = data
-  const env = experiment.environment
-  // `data` is set in mono (ids, timestamps, versions, hashes, numbers); `before`/`after` are words in sans.
-  const parts: { before?: string; data?: string; after?: string; title?: string }[] = [
-    { data: experiment.config.experiment_id },
-    { data: formatTimestamp(experiment.started_at), title: `시작 ${experiment.started_at}, 종료 ${experiment.finished_at}` },
-  ]
-  if (env.node_version) parts.push({ before: 'Node ', data: env.node_version })
-  if (env.os) parts.push({ before: env.os })
-  if (env.cpu) parts.push({ before: env.cpu })
-  if (env.user_agent) parts.push({ before: describeUserAgent(env.user_agent), title: env.user_agent })
-  if (env.git_commit) parts.push({ before: 'commit ', data: env.git_commit.slice(0, 7), after: env.git_dirty ? ' (dirty)' : undefined, title: env.git_commit })
-  else parts.push({ before: 'app ', data: env.app_version })
-  parts.push({ before: 'seed ', data: String(experiment.config.base_seed) })
-  parts.push({ data: String(experiment.config.timing_repeats), after: ' timing repeats' })
+/** One metadata item; `data` is set in mono (ids, timestamps, versions, numbers), `before`/`after` are words in sans. */
+interface Part {
+  before?: string
+  data?: string
+  after?: string
+  title?: string
+}
+
+function PartList({ parts, children }: { parts: Part[]; children?: ReactNode }) {
   return (
     // Items wrap as whole units, so a value like the seed never splits from its label.
     <p className="flex flex-wrap gap-x-2 text-[13px] leading-5 text-muted">
@@ -67,7 +60,54 @@ function Provenance({ data }: { data: ExperimentData }) {
           {part.after}
         </span>
       ))}
+      {children}
     </p>
+  )
+}
+
+/**
+ * The dataset line shows what reading and reproducing a run needs (id, date, seed, timing repeats); the machine that
+ * produced it sits behind Details. The git commit is not shown here; it stays in experiment.json and the docs.
+ */
+function Provenance({ data }: { data: ExperimentData }) {
+  const [showDetails, setShowDetails] = useState(false)
+  const { experiment } = data
+  const env = experiment.environment
+  const parts: Part[] = [
+    { data: experiment.config.experiment_id },
+    { data: formatTimestamp(experiment.started_at), title: `시작 ${experiment.started_at}, 종료 ${experiment.finished_at}` },
+    { before: 'seed ', data: String(experiment.config.base_seed) },
+    { data: String(experiment.config.timing_repeats), after: ' timing repeats' },
+  ]
+  const details: Part[] = []
+  if (env.node_version) details.push({ before: 'Node ', data: env.node_version })
+  if (env.os) details.push({ before: env.os })
+  if (env.cpu) details.push({ before: env.cpu })
+  if (env.user_agent) details.push({ before: describeUserAgent(env.user_agent), title: env.user_agent })
+  if (!env.git_commit) details.push({ before: 'app ', data: env.app_version })
+  const detailsId = `provenance-details-${data.source}`
+
+  return (
+    <>
+      <PartList parts={parts}>
+        {details.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={showDetails}
+            aria-controls={detailsId}
+            onClick={() => setShowDetails((v) => !v)}
+            className={`rounded-sm whitespace-nowrap text-subtle underline decoration-line underline-offset-2 hover:text-fg hover:decoration-muted ${FOCUS}`}
+          >
+            {showDetails ? 'Details 숨기기' : 'Details'}
+          </button>
+        )}
+      </PartList>
+      {showDetails && (
+        <div id={detailsId}>
+          <PartList parts={details} />
+        </div>
+      )}
+    </>
   )
 }
 
