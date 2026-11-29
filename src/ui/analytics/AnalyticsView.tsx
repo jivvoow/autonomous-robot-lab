@@ -254,7 +254,7 @@ function Dashboard({ data }: { data: ExperimentData }) {
           frame={{
             title: 'Reachability by obstacle density',
             caption:
-              '생성된 지도 중 무작위 시작점과 목표가 연결된 비율입니다 (Dijkstra 참조 탐색 기준). 점은 비율, 수염은 95% Wilson 구간, n은 점마다의 지도 수입니다.',
+              '장애물이 많아질수록 출발점에서 목적지까지 길이 있는 지도가 얼마나 줄어드는지 보여 줍니다. 점은 비율, 세로선은 95% Wilson 신뢰구간, n은 조건별 지도 수입니다.',
           }}
           cells={summary.reachability}
           sizes={sizes}
@@ -265,7 +265,7 @@ function Dashboard({ data }: { data: ExperimentData }) {
           <RatioCharts
             frame={{
               title: 'Work relative to Dijkstra',
-              caption: `도달 가능한 지도마다 알고리즘의 ${metric === 'nodesExpanded' ? '확장 노드 수' : '계획 시간 중앙값'}을 같은 지도의 Dijkstra 값으로 나눴습니다. 점은 지도별 비율의 중앙값, 수염은 95% bootstrap CI입니다. 점선 아래면 Dijkstra보다 작업량이 적습니다. 로그 스케일이며, "All"은 선택한 밀도를, "All sizes"는 선택한 격자 크기를 합친 값입니다.`,
+              caption: `같은 지도에서 각 알고리즘의 ${metric === 'nodesExpanded' ? '탐색 노드 수' : '계획 시간'}을 Dijkstra와 비교합니다. 점선(= Dijkstra)보다 아래면 ${metric === 'nodesExpanded' ? 'Dijkstra보다 적게 탐색했다는' : 'Dijkstra보다 빨랐다는'} 뜻입니다. 점은 지도별 비율의 중앙값, 세로선은 95% bootstrap CI이고 세로축은 로그 스케일입니다. "All"은 선택한 밀도 전체, "All sizes"는 선택한 격자 크기 전체를 합친 값입니다.`,
               controls: (
                 <Segmented<Metric>
                   label="비율 지표"
@@ -287,7 +287,7 @@ function Dashboard({ data }: { data: ExperimentData }) {
         ) : (
           <section className="border-t border-line pt-5 pb-8 first:border-t-0">
             <h3 className="text-[15px] font-medium text-fg">Work relative to Dijkstra</h3>
-            <Empty>이 선택에는 비교할 비율이 없습니다. Dijkstra 외 알고리즘을 하나 이상, 도달 가능한 지도가 있는 조건과 함께 선택하세요.</Empty>
+            <Empty>비교할 데이터가 없습니다. Dijkstra 외 알고리즘을 하나 이상 고르고, 길이 있는 지도가 포함된 조건을 선택하세요.</Empty>
           </section>
         )}
 
@@ -296,7 +296,7 @@ function Dashboard({ data }: { data: ExperimentData }) {
             frame={{
               title: 'Path quality',
               caption:
-                '선택한 크기·밀도의 도달 가능한 지도에서, 경로 비용이 Dijkstra 최적값을 1e-9보다 크게 넘는 비율과 최적성 격차 (비용 − 최적값) ÷ 최적값입니다. Dijkstra는 기준이라 표시하지 않습니다.',
+                '최단 경로보다 긴 경로가 나온 비율과, 최단 경로보다 몇 % 길었는지(optimality gap)를 보여 줍니다. 길이 있는 지도만 쓰며, 최단 경로 기준인 Dijkstra는 표시하지 않습니다.',
             }}
             cells={summary.quality.filter((c) => c.gridSize === null || sizes.includes(c.gridSize))}
             algorithmKeys={compared}
@@ -304,7 +304,7 @@ function Dashboard({ data }: { data: ExperimentData }) {
         ) : (
           <section className="border-t border-line pt-5 pb-8 first:border-t-0">
             <h3 className="text-[15px] font-medium text-fg">Path quality</h3>
-            <Empty>이 선택에는 Dijkstra 외 알고리즘을 실행한 도달 가능 지도가 없습니다.</Empty>
+            <Empty>비교할 데이터가 없습니다. Dijkstra 외 알고리즘과, 길이 있는 지도가 포함된 조건을 선택하세요.</Empty>
           </section>
         )}
       </div>
@@ -371,7 +371,7 @@ export function AnalyticsView({ browserRun }: AnalyticsViewProps) {
             <Provenance data={data} />
           ) : committed.status === 'error' ? (
             <div role="alert" className="flex flex-wrap items-center gap-x-3 text-[13px] text-danger">
-              <span>커밋된 데이터셋을 불러오지 못했습니다: {committed.message}</span>
+              <span>Dataset v1을 불러오지 못했습니다: {committed.message}</span>
               <button
                 type="button"
                 onClick={() => {
@@ -385,7 +385,7 @@ export function AnalyticsView({ browserRun }: AnalyticsViewProps) {
             </div>
           ) : (
             <p className="text-[13px] text-muted" role="status">
-              커밋된 데이터셋을 불러오는 중…
+              Dataset v1을 불러오는 중…
             </p>
           )}
         </div>
@@ -403,8 +403,8 @@ export function AnalyticsView({ browserRun }: AnalyticsViewProps) {
 
         <div className="mt-2 border-t border-line pt-4">
           <p className="max-w-3xl text-[13px] leading-6 text-muted">
-          계획 시간은 상대값입니다. 한 기기의 한 실행에서 잰 값이므로 같은 데이터셋 안에서 알고리즘끼리만 비교하고, 기기나
-          실행 사이에는 비교하지 마세요. 노드 수와 경로 비용은 결정적입니다. 모든 검증을 담은 전체 분석:{' '}
+          계획 시간은 한 기기에서 한 번 실행해 잰 값이라 같은 데이터셋 안에서 알고리즘끼리만 비교하세요. 노드 수와
+          경로 비용은 같은 seed면 언제나 같습니다. 전체 분석 보고서:{' '}
           <a href={RESULTS_DOC_URL} target="_blank" rel="noreferrer" className={`rounded-sm font-mono text-xs text-fg underline decoration-line underline-offset-2 hover:decoration-muted ${FOCUS}`}>
             BENCHMARK_RESULTS.md
           </a>

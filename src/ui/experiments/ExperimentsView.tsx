@@ -101,10 +101,10 @@ function planFrom(form: FormState): Plan {
   const problems: string[] = []
   if (form.sizes.length === 0) problems.push('Grid size를 하나 이상 선택하세요.')
   if (form.densities.length === 0) problems.push('Obstacle density를 하나 이상 선택하세요.')
-  if (form.algorithms.length === 0) problems.push('알고리즘을 하나 이상 선택하세요.')
-  if (maps === null) problems.push(`Maps per condition은 ${MAPS_RANGE.min}–${MAPS_RANGE.max} 사이의 정수여야 합니다.`)
-  if (seed === null) problems.push(`Seed는 0–${formatCount(SEED_MAX)} 사이의 정수여야 합니다.`)
-  if (repeats === null) problems.push(`Timing repeats는 ${REPEATS_RANGE.min}–${REPEATS_RANGE.max} 사이의 정수여야 합니다.`)
+  if (form.algorithms.length === 0) problems.push('Algorithm을 하나 이상 선택하세요.')
+  if (maps === null) problems.push(`Maps per condition은 ${MAPS_RANGE.min}–${MAPS_RANGE.max} 사이 정수로 입력하세요.`)
+  if (seed === null) problems.push(`Seed는 0–${formatCount(SEED_MAX)} 사이 정수로 입력하세요.`)
+  if (repeats === null) problems.push(`Timing repeats는 ${REPEATS_RANGE.min}–${REPEATS_RANGE.max} 사이 정수로 입력하세요.`)
 
   const mapCount = form.sizes.length * form.densities.length * (maps ?? 0)
   const algorithms = ALGORITHMS.filter((a) => form.algorithms.includes(algorithmKey(a)))
@@ -194,7 +194,7 @@ function ProgressBlock({ progress, elapsedMs, maps }: { progress: WorkerProgress
   const total = progress?.total ?? 0
   const share = total > 0 ? done / total : 0
   const phaseLabel = phase === 'warmup' ? 'Warm-up' : 'Maps'
-  const valueText = progress ? `${phaseLabel} ${done} / ${total}` : '워커 시작 중'
+  const valueText = progress ? `${phaseLabel} ${done} / ${total}` : '준비 중'
   return (
     <div>
       <div className="flex items-baseline justify-between text-[13px]">
@@ -209,7 +209,7 @@ function ProgressBlock({ progress, elapsedMs, maps }: { progress: WorkerProgress
               </span>
             </>
           ) : (
-            '워커 시작 중…'
+            '준비 중…'
           )}
         </span>
         <span className="font-mono text-muted tabular-nums">{formatElapsed(elapsedMs)}</span>
@@ -227,8 +227,8 @@ function ProgressBlock({ progress, elapsedMs, maps }: { progress: WorkerProgress
       </div>
       <p className="mt-1.5 text-xs text-subtle">
         {phase === 'warmup'
-          ? `JIT 안정화를 위한 비측정 탐색 후 지도 ${formatCount(maps)}개를 실행합니다.`
-          : '지도마다 정확성 탐색, 시간 측정 배치, headless 주행을 차례로 실행합니다.'}
+          ? `측정 전 warm-up 중입니다. 이어서 지도 ${formatCount(maps)}개를 실행합니다.`
+          : '지도마다 경로 탐색, 시간 측정, A* 주행을 차례로 진행합니다.'}
       </p>
     </div>
   )
@@ -356,14 +356,13 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
             </button>
           </div>
           <p className="mb-4 max-w-xl text-[13px] leading-6 text-muted">
-            격자 크기 × 밀도 조합마다 seed 기반 랜덤 지도를 만들고, 선택한 플래너를 같은 시작점과 목표에서 실행합니다.
-            지도마다 정확성, 시간 측정 배치, headless A* 주행을 기록합니다.{' '}
-            <code className="font-mono text-xs text-fg">npm run bench</code>와 같은 러너를 씁니다.
+            격자 크기와 장애물 밀도 조합마다 seed로 무작위 지도를 만들고, 선택한 알고리즘을 같은 출발점과 목적지에서
+            실행합니다. 지도마다 경로 비용, 탐색량, 계획 시간과 A* 주행 결과를 기록합니다.
           </p>
 
           <fieldset disabled={running} className="min-w-0">
             <legend className="sr-only">실험 설정</legend>
-            <Field label="Grid size" hint="셀 수, 한 칸 0.5 m">
+            <Field label="Grid size" hint="한 칸 = 0.5 m">
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Grid size">
                 {GRID_SIZES.map((size) => (
                   <Chip key={size} checked={form.sizes.includes(size)} onChange={(on) => update({ sizes: toggleIn(form.sizes, size, on) })}>
@@ -385,7 +384,7 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
                 ))}
               </div>
             </Field>
-            <Field label="Algorithms" hint="Dijkstra가 비율의 기준">
+            <Field label="Algorithms" hint="Dijkstra가 비교 기준">
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Algorithms">
                 {ALGORITHMS.map((config) => {
                   const key = algorithmKey(config)
@@ -400,7 +399,7 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
               </div>
               {!form.algorithms.includes('dijkstra') && form.algorithms.length > 0 && (
                 <p className="mt-2 text-[13px] text-muted">
-                  Dijkstra를 빼면 Analytics에서 이 실행의 작업량 비율을 볼 수 없습니다. 최적성 격차는 참조 탐색으로 계산되므로 그대로 나옵니다.
+                  Dijkstra를 빼면 Analytics에서 탐색량 비교(Work relative to Dijkstra)가 나오지 않습니다. Path quality는 그대로 볼 수 있습니다.
                 </p>
               )}
             </Field>
@@ -434,7 +433,7 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
                   invalid={parseIntIn(form.repeats, REPEATS_RANGE.min, REPEATS_RANGE.max) === null}
                 />
                 <span id={`${ids.repeats}-range`} className="text-xs text-subtle">
-                  지도 × 알고리즘당 배치 수,{' '}
+                  계획 시간 반복 측정 횟수,{' '}
                   <span className="font-mono text-xs tabular-nums">
                     {REPEATS_RANGE.min}–{REPEATS_RANGE.max}
                   </span>
@@ -443,8 +442,8 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
             </Field>
             <Field label="Fixed">
               <p className="pt-1.5 text-[13px] leading-5 text-muted tabular-nums">
-                warm-up 탐색 {FIXED.warmup_searches}회 · 배치 ≥ {FIXED.min_batch_ms} ms, ≤ {formatCount(FIXED.max_batch_iterations)}회 탐색 · 셀{' '}
-                {FIXED.cell_size_m} m · 모든 지도에서 A* 주행
+                측정 전 warm-up {FIXED.warmup_searches}회 · 한 번 잴 때 {FIXED.min_batch_ms} ms 이상(최대{' '}
+                {formatCount(FIXED.max_batch_iterations)}회 탐색) · 모든 지도에서 A* 주행
               </p>
             </Field>
           </fieldset>
@@ -480,8 +479,7 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
 
             {confirming && (
               <p role="alert" className="mt-3 text-[13px] leading-5 text-fg">
-                지도 {formatCount(plan.maps)}개는 오래 걸립니다. 끝날 때까지 CPU 코어 하나를 계속 쓰며 몇 분이 걸릴 수
-                있습니다. 시작하려면 한 번 더 누르고, 아니면 지도 수를 줄이세요.
+                지도 {formatCount(plan.maps)}개는 몇 분 걸릴 수 있습니다. 시작하려면 한 번 더 누르세요.
               </p>
             )}
 
@@ -514,12 +512,12 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
               )}
               {run.status === 'cancelled' && (
                 <p className="mt-4 border-t border-line pt-3 text-[13px] text-muted">
-                  <span className="font-mono text-xs tabular-nums">{formatElapsed(run.elapsedMs)}</span>에 취소했습니다. 저장된 결과는 없습니다.
+                  <span className="font-mono text-xs tabular-nums">{formatElapsed(run.elapsedMs)}</span>에 취소했습니다. 결과는 저장되지 않았습니다.
                 </p>
               )}
               {run.status === 'error' && (
                 <p role="alert" className="mt-4 border-t border-line pt-3 text-[13px] leading-5 break-words text-danger">
-                  <span className="font-mono text-xs tabular-nums">{formatElapsed(run.elapsedMs)}</span>에 실행 실패: {run.message}
+                  <span className="font-mono text-xs tabular-nums">{formatElapsed(run.elapsedMs)}</span>에 실패했습니다: {run.message}
                 </p>
               )}
               {run.status === 'done' && (
@@ -554,9 +552,8 @@ export function ExperimentsView({ onComplete, onOpenAnalytics }: ExperimentsView
           </div>
 
           <p className="mt-3 text-[13px] leading-6 text-muted">
-            이 기기의 Web Worker에서 실행되므로 실행 중에도 페이지를 계속 쓸 수 있습니다. 브라우저 타이머는 Node보다
-            해상도가 낮아서, 계획 시간은 같은 실행 안에서만 비교하세요. Analytics의 Dataset v1은 Node에서{' '}
-            <code className="font-mono text-xs text-fg">npm run bench</code>로 만든 데이터입니다.
+            실행 중에도 다른 화면을 쓸 수 있습니다. 계획 시간은 기기와 실행 환경에 따라 달라지므로 같은 실행 안에서만
+            비교하세요. Analytics의 Dataset v1은 미리 만들어 둔 공식 실험 데이터입니다.
           </p>
         </aside>
       </div>

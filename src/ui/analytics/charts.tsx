@@ -612,7 +612,7 @@ export function QualityChart({
           <QualityBars rows={shareRows} max={1} ticks={[0, 0.5, 1]} ariaLabel={`최적보다 긴 경로의 비율. ${pooled.map(describe).join('; ')}.`} />
         </figure>
         <figure className="min-w-0">
-          <figcaption className="mb-1 text-[13px] font-medium text-muted">Optimality gap · 막대 평균, 눈금 최대</figcaption>
+          <figcaption className="mb-1 text-[13px] font-medium text-muted">Optimality gap · 막대는 평균, 눈금은 최대</figcaption>
           <QualityBars rows={gapRows} max={gapMax} ticks={gapTicks} ariaLabel={`알고리즘별 최적성 격차. ${pooled.map(describe).join('; ')}.`} />
         </figure>
       </div>
