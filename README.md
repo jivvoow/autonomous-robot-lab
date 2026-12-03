@@ -2,11 +2,11 @@
 
 격자 지도 위의 3D 로봇을 브라우저에서 조작하고, 경로 탐색 알고리즘을 실험으로 비교하고, A\*를 따라 하는 MLP 주행 정책을 학습·평가한 프로젝트입니다.
 
-**Live Demo:** <https://autonomous-robot-lab.vercel.app/> (노트북·데스크톱 브라우저)
+**Live Demo:** <https://autonomous-robot-lab.vercel.app/>
 
 ![Simulation: MLP policy가 장애물을 돌아 목적지로 주행하는 장면](docs/images/simulation.png)
 
-> 물리 시뮬레이터가 아니라 **격자 기반 경로 탐색 + 운동학적 로봇 이동 시각화**입니다.
+> 물리 시뮬레이터가 아닌 **격자 기반 경로 탐색 + 운동학적 로봇 이동 시각화**입니다.
 
 ## Highlights
 
