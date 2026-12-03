@@ -263,8 +263,10 @@ docs/              # 스키마, 실험 설계, 결과 보고서, ML 문서, 개�
 | [ML_DATASET.md](docs/ML_DATASET.md) | 학습 데이터셋 분석·누수 검사 |
 | [ML_RESULTS.md](docs/ML_RESULTS.md) | 최종 평가 결과, 한계, 후속 연구 후보 |
 | [DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) | 단계별 작업·결정·해결한 문제 |
-| [PORTFOLIO_CASE_STUDY.md](docs/PORTFOLIO_CASE_STUDY.md) | 프로젝트 배경·문제 해결 사례·멀티에이전트 개발 경험 |
-| [INTERVIEW_QA.md](docs/INTERVIEW_QA.md) | 기술 질문과 답변 |
+
+## License
+
+[MIT](LICENSE)
 
 ## Status
 

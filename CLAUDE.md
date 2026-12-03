@@ -4,7 +4,7 @@ Claude Code 세션에서 이 저장소를 작업할 때 따르는 지침입니�
 
 ## 프로젝트
 
-**Autonomous Robot Lab** — Interactive 3D Robotics Simulation & Navigation Benchmark Platform. 취업 포트폴리오용 개인 프로젝트.
+**Autonomous Robot Lab** — Interactive 3D Robotics Simulation & Navigation Benchmark Platform. 개인 프로젝트.
 
 최종 목표는 세 시스템의 연결이다: (A) 3D 자율주행 시뮬레이션(구현됨), (B) 내비게이션 벤치마크 엔진, (C) 실제 실험 데이터 기반 분석 대시보드. B·C는 Phase 5 이후 단계적으로 구현한다.
 
